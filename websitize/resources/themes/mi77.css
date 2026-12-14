@@ -1,0 +1,176 @@
+:root {
+  color-scheme: light;
+  --bg: #fcfaff;
+  --panel: #f5f0f7;
+  --text: #302832;
+  --muted: #706575;
+  --accent: #69439b;
+  --accent-purple: #69439b;
+  --accent-pink: #a13c74;
+  --brand-purple: #69439b;
+  --brand-pink: #a13c74;
+  --selected: #eee4f2;
+  --selected-purple: #eee5f8;
+  --selected-pink: #f5e5ef;
+  --selected-border: #ded0e5;
+  --line: #e1d8e5;
+  --outline-line: #c7afd9;
+  --code: #f1edf3;
+  --code-border: #e0d8e4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #1a1a1a;
+    --panel: #201e22;
+    --text: #edeaf0;
+    --muted: #c7c2cb;
+    --accent: #c3a5ff;
+    --accent-purple: #c3a5ff;
+    --accent-pink: #ffb2da;
+    --brand-purple: #c3a5ff;
+    --brand-pink: #ffb2da;
+    --selected: #27232c;
+    --selected-purple: #2b2533;
+    --selected-pink: #2e252e;
+    --selected-border: #403746;
+    --line: #38333c;
+    --outline-line: #75618c;
+    --code: #232127;
+    --code-border: #37313b;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a1a1a;
+  --panel: #201e22;
+  --text: #edeaf0;
+  --muted: #c7c2cb;
+  --accent: #c3a5ff;
+  --accent-purple: #c3a5ff;
+  --accent-pink: #ffb2da;
+  --brand-purple: #c3a5ff;
+  --brand-pink: #ffb2da;
+  --selected: #27232c;
+  --selected-purple: #2b2533;
+  --selected-pink: #2e252e;
+  --selected-border: #403746;
+  --line: #38333c;
+  --outline-line: #75618c;
+  --code: #232127;
+  --code-border: #37313b;
+}
+
+:root {
+  --signature: linear-gradient(
+    90deg, var(--brand-purple), var(--brand-pink)
+  );
+  --selection-gradient: linear-gradient(
+    90deg, var(--selected-purple), var(--selected-pink)
+  );
+}
+
+body {
+  background: var(--bg);
+}
+
+.topbar, #sidebar {
+  background: var(--panel);
+}
+
+.brand span {
+  color: var(--brand-purple);
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .brand span {
+    background: var(--signature);
+    font-size: 1.2em;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+#search {
+  background: var(--code);
+  border-radius: 999px;
+}
+
+#search:focus-visible {
+  border-color: var(--accent-purple);
+}
+
+nav .document-row, nav a {
+  border-radius: 8px;
+}
+
+nav .document-row:hover, nav a:hover {
+  background: var(--selected);
+  color: var(--accent-pink);
+}
+
+/* The selected row echoes the softly outlined SVG domain cards. */
+nav .document-row.selected {
+  position: relative;
+  background: var(--selection-gradient);
+  color: var(--accent-pink);
+  box-shadow: inset 0 0 0 1px var(--selected-border);
+  overflow: hidden;
+}
+
+nav .document-row.selected::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 0;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    180deg, var(--accent-purple), var(--accent-pink)
+  );
+  pointer-events: none;
+}
+
+nav .outline {
+  border-left-color: var(--outline-line);
+}
+
+nav .outline a.current, nav .outline a.selected {
+  color: var(--accent-pink);
+  background: transparent;
+}
+
+article a:hover {
+  color: var(--accent-pink);
+}
+
+article .heading-anchor {
+  color: var(--accent-purple);
+}
+
+article :not(pre) > code {
+  background: var(--code);
+  color: var(--accent-pink);
+}
+
+article pre {
+  background: var(--code);
+  border-color: var(--code-border);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+article pre code.hljs {
+  background: transparent;
+}
+
+.copy-button {
+  background: var(--code);
+  color: var(--muted);
+}
+
+.copy-button:hover, .copy-button.copied {
+  color: var(--accent-purple);
+}
