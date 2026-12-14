@@ -1,0 +1,48 @@
+[project]
+name = "websitize"
+version = "0.1.0"
+description = "Lightweight, configurable static website generator for Markdown collections."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+
+authors = [{name = "MI77-LAB"}]
+
+dependencies = [
+    "mistune>=3.2,<4",
+    "jinja2>=3.1.6,<4",
+    "markupsafe>=3,<4",
+    "beautifulsoup4>=4.12,<5",
+    "pydantic>=2,<3",
+    "pyyaml>=6,<7",
+    "typer>=0.24.1,<0.25",
+    "click<8.5",
+]
+
+[project.scripts]
+websitize = "websitize.cli:app"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov", "ruff"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["websitize*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+websitize = [
+    "resources/*.j2",
+    "resources/*.css",
+    "resources/*.js",
+    "resources/themes/*.css",
+    "resources/*.yml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

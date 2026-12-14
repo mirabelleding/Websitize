@@ -1,0 +1,25 @@
+:root {
+  color-scheme: light;
+  --bg: #fcfbfd;
+  --panel: #f5f2f8;
+  --text: #27232f;
+  --muted: #70677c;
+  --accent: #7544a0;
+  --selected: #eae0f5;
+  --line: #ded7e6;
+  --code: #f0ecf5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #15131c; --panel: #1b1824; --text: #e6e0ed;
+    --muted: #ada3bb; --accent: #c6a6ee; --selected: #322640;
+    --line: #342c40; --code: #211d2b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15131c; --panel: #1b1824; --text: #e6e0ed;
+  --muted: #ada3bb; --accent: #c6a6ee; --selected: #322640;
+  --line: #342c40; --code: #211d2b;
+}
