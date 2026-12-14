@@ -8,6 +8,7 @@ from urllib.parse import quote, unquote, urlsplit, urlunsplit
 import mistune
 import nh3
 from bs4 import BeautifulSoup
+from mistune.plugins.math import render_block_math
 
 from websitize.config import Project
 
@@ -49,6 +50,18 @@ HTML_ATTRIBUTES = {
 }
 
 
+class MarkdownRenderer(mistune.HTMLRenderer):
+    def block_code(
+        self, code: str, info: str | None = None,
+    ) -> str:
+        language = (info or "").split(maxsplit=1)
+
+        if language and language[0] == "math":
+            return render_block_math(self, code.rstrip("\n"))
+
+        return super().block_code(code, info)
+
+
 def parse_document(
     root: Path,
     source: str,
@@ -56,7 +69,7 @@ def parse_document(
     trusted_html: bool,
 ) -> Document:
     markdown = mistune.create_markdown(
-        escape=False,
+        renderer=MarkdownRenderer(escape=False),
         plugins=[
             "table", "strikethrough",
             "task_lists", "url", "math",
