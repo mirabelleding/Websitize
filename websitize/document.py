@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 import mistune
+import nh3
 from bs4 import BeautifulSoup
 
 from websitize.config import Project
@@ -28,6 +29,26 @@ class Document:
     body: BeautifulSoup
 
 
+HTML_TAGS = {
+    "a", "abbr", "b", "blockquote", "br", "caption", "code",
+    "dd", "del", "details", "div", "dl", "dt", "em", "h1",
+    "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "input",
+    "kbd", "li", "mark", "ol", "p", "pre", "s", "samp", "small",
+    "span", "strong", "sub", "summary", "sup", "table", "tbody",
+    "td", "th", "thead", "tfoot", "tr", "u", "ul", "var", "wbr",
+}
+HTML_ATTRIBUTES = {
+    "*": {"id", "class", "title", "align"},
+    "a": {"href"},
+    "img": {"src", "alt", "width", "height"},
+    "input": {"checked"},
+    "details": {"open"},
+    "ol": {"start"},
+    "td": {"colspan", "rowspan", "style"},
+    "th": {"colspan", "rowspan", "scope", "style"},
+}
+
+
 def parse_document(
     root: Path,
     source: str,
@@ -35,19 +56,33 @@ def parse_document(
     trusted_html: bool,
 ) -> Document:
     markdown = mistune.create_markdown(
-        escape=not trusted_html,
+        escape=False,
         plugins=[
             "table", "strikethrough",
             "task_lists", "url", "math",
         ],
     )
-    body = BeautifulSoup(
-        markdown(
-            (root / source)
-            .read_text(encoding="utf-8")
-        ),
-        "html.parser",
+    html = markdown(
+        (root / source)
+        .read_text(encoding="utf-8")
     )
+
+    if not trusted_html:
+        html = nh3.clean(
+            html,
+            tags=HTML_TAGS,
+            attributes=HTML_ATTRIBUTES,
+            clean_content_tags={
+                "script", "style", "iframe", "object", "template",
+            },
+            url_schemes={"http", "https", "mailto", "tel"},
+            filter_style_properties={"text-align"},
+            set_tag_attribute_values={
+                "input": {"type": "checkbox", "disabled": ""},
+            },
+        )
+
+    body = BeautifulSoup(html, "html.parser")
     headings = []
     used = {tag["id"] for tag in body.select("[id]")}
 

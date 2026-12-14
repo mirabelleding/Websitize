@@ -40,16 +40,21 @@ websitize themes                           # list available themes
 Default output: `build/website/`
 Default server: `http://127.0.0.1:8000`
 
-**Available themes:** Default(monochrome) · MI77
 
-Both themes support light and dark modes with automatic system preference detection. Custom CSS is layered over the selected theme.
+Run `websitize themes` to list available themes. To preview a theme,
+run `websitize build --theme <theme-name> serve --open-browser`.
+
+All built-in themes support light and dark modes with automatic
+system preference detection. Custom CSS is layered over the
+selected theme.
+
 ## Configuration
 
 An optional YAML configuration can be specified to customize project metadata, document discovery, ordering and presentation.
 
 ```bash
 websitize init                     # generate websitize.yml
-websitize init website/config.yml  # explicit destination
+websitize init path/to/config.yml  # specify destination
 
 websitize build --config websitize.yml
 websitize serve --config websitize.yml

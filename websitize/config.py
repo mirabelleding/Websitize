@@ -54,7 +54,7 @@ class Config(Settings):
     project: Project = Field(default_factory=Project)
     source: Source = Field(default_factory=Source)
     output: str = "build/website"
-    theme: str = "default"
+    theme: str = Field(default="default", validate_default=True)
 
     @field_validator("theme")
     @classmethod

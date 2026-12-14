@@ -365,3 +365,12 @@ def test_template_escaping(root: Path) -> None:
     )
     assert page.select_one("nav .outline a").get_text() == "A & B"
     assert page.select_one("article strong").get_text() == "Bold"
+
+
+def test_missing_default_theme(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "available_themes", lambda: ("mi77",))
+
+    with pytest.raises(ValueError, match="Unknown theme: default"):
+        Config()
