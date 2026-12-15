@@ -135,6 +135,298 @@ const diagrams = [...document.querySelectorAll('pre > code.language-mermaid')]
 let renderQueue = Promise.resolve();
 let renderVersion = 0;
 
+function enableDiagramViewer(figure, diagram) {
+  const svg = figure.querySelector('svg');
+  const copyBar = document.createElement('div');
+  const copy = document.createElement('button');
+  copyBar.className = 'mermaid-copy-bar';
+  copy.className = 'mermaid-copy icon-button';
+  const disposeCopy = bindCopyButton(
+    copy, () => diagram.source, 'Copy Mermaid source', 'Copy failed',
+  );
+  copyBar.append(copy);
+  figure.prepend(copyBar);
+  diagram.dispose = disposeCopy;
+
+  if (!svg?.hasAttribute('viewBox')) return;
+
+  const { x, y, width, height } = svg.viewBox.baseVal;
+  if (width <= 0 || height <= 0) return;
+
+  const bounds = { x, y, width, height };
+  const view = diagram.view ??= { zoom: 1, x: 0, y: 0 };
+  const maxZoom = 8;
+  let fit = bounds;
+  const toolbar = document.createElement('div');
+  const viewport = document.createElement('div');
+  toolbar.className = 'mermaid-toolbar';
+  toolbar.setAttribute('role', 'group');
+  toolbar.setAttribute('aria-label', 'Diagram zoom controls');
+  viewport.className = 'mermaid-viewport';
+  viewport.tabIndex = 0;
+  viewport.setAttribute('role', 'group');
+  viewport.setAttribute('aria-label', 'Mermaid diagram');
+  svg.style.aspectRatio = `${width} / ${height}`;
+  viewport.append(svg);
+  figure.replaceChildren(copyBar, viewport, toolbar);
+
+  function button(label, title, action) {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.textContent = label;
+    element.title = title;
+    element.setAttribute('aria-label', title);
+    element.addEventListener('click', action);
+    toolbar.append(element);
+    return element;
+  }
+
+  const plus = button('+', 'Zoom in', () => zoomBy(1.25));
+  const reset = button('100%', 'Reset diagram view', resetView);
+  const minus = button('−', 'Zoom out', () => zoomBy(1 / 1.25));
+
+
+
+  function updateView() {
+    const limit = 1 - 1 / view.zoom;
+    view.x = Math.max(0, Math.min(limit, view.x));
+    view.y = Math.max(0, Math.min(limit, view.y));
+    svg.setAttribute('viewBox', [
+      fit.x + view.x * fit.width,
+      fit.y + view.y * fit.height,
+      fit.width / view.zoom,
+      fit.height / view.zoom,
+    ].join(' '));
+    viewport.dataset.zoomed = String(view.zoom > 1);
+    minus.disabled = view.zoom <= 1;
+    plus.disabled = view.zoom >= maxZoom;
+    reset.textContent = `${Math.round(view.zoom * 100)}%`;
+    reset.setAttribute('aria-label',
+      `Reset diagram view (${reset.textContent})`);
+  }
+
+  function fitViewport() {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const ratio = rect.width / rect.height;
+    const w = Math.max(bounds.width, bounds.height * ratio);
+    const h = w / ratio;
+    fit = {
+      x: bounds.x + (bounds.width - w) / 2,
+      y: bounds.y + (bounds.height - h) / 2,
+      width: w,
+      height: h,
+    };
+    updateView();
+  }
+
+  function resetView() {
+    Object.assign(view, { zoom: 1, x: 0, y: 0 });
+    updateView();
+  }
+
+  function center() {
+    const rect = svg.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2 };
+  }
+
+  function transform(zoom, from, to = from) {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return;
+    const inverse = matrix.inverse();
+    const a = new DOMPoint(from.x, from.y).matrixTransform(inverse);
+    const b = new DOMPoint(to.x, to.y).matrixTransform(inverse);
+    const next = Math.max(1, Math.min(maxZoom, zoom));
+    const ratio = view.zoom / next;
+    const left = fit.x + view.x * fit.width;
+    const top = fit.y + view.y * fit.height;
+    view.x = (a.x - fit.x - (b.x - left) * ratio) / fit.width;
+    view.y = (a.y - fit.y - (b.y - top) * ratio) / fit.height;
+    view.zoom = next;
+    updateView();
+  }
+
+  function zoomBy(factor, point = center()) {
+    transform(view.zoom * factor, point);
+  }
+
+  function point(event) {
+    return { x: event.clientX, y: event.clientY };
+  }
+
+  viewport.addEventListener('wheel', event => {
+    // Ordinary wheel scrolling remains available for reading the page.
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16
+      : event.deltaMode === 2 ? viewport.clientHeight : 1;
+    zoomBy(Math.exp(-event.deltaY * unit * .002), point(event));
+  }, { passive: false });
+
+  const pointers = new Map();
+
+  function midpoint(a, b) {
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  viewport.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType === 'mouse' && view.zoom === 1) return;
+    if (pointers.size >= 2) return;
+    pointers.set(event.pointerId, point(event));
+    viewport.setPointerCapture(event.pointerId);
+    if (event.pointerType === 'mouse') {
+      viewport.focus({ preventScroll: true });
+      event.preventDefault();
+    }
+    if (view.zoom > 1 || pointers.size === 2) {
+      viewport.classList.add('is-dragging');
+    }
+  });
+
+  viewport.addEventListener('dragstart', event => {
+    if (view.zoom > 1) event.preventDefault();
+  });
+
+  viewport.addEventListener('pointermove', event => {
+    if (!pointers.has(event.pointerId)) return;
+    const before = [...pointers.values()];
+    pointers.set(event.pointerId, point(event));
+    const after = [...pointers.values()];
+    if (after.length === 2) {
+      const previousDistance = distance(...before);
+      if (previousDistance > 0) {
+        const zoom = view.zoom * distance(...after) / previousDistance;
+        transform(zoom, midpoint(...before), midpoint(...after));
+      }
+    } else if (view.zoom > 1) {
+      transform(view.zoom, before[0], after[0]);
+    }
+  });
+
+  function endPointer(event) {
+    pointers.delete(event.pointerId);
+    if (!pointers.size) viewport.classList.remove('is-dragging');
+  }
+
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    viewport.addEventListener(name, endPointer);
+  }
+
+  viewport.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (view.zoom === 1 && event.key.startsWith('Arrow')) return;
+    const step = .1 / view.zoom;
+    switch (event.key) {
+      case '+': case '=': zoomBy(1.25); break;
+      case '-': zoomBy(1 / 1.25); break;
+      case '0': case 'Home': resetView(); break;
+      case 'ArrowLeft': view.x -= step; updateView(); break;
+      case 'ArrowRight': view.x += step; updateView(); break;
+      case 'ArrowUp': view.y -= step; updateView(); break;
+      case 'ArrowDown': view.y += step; updateView(); break;
+      default: return;
+    }
+    event.preventDefault();
+  });
+
+  fitViewport();
+  const observer = new ResizeObserver(fitViewport);
+  observer.observe(svg);
+  const disposeExpandedView = enableExpandedView(
+    figure, copyBar, viewport, toolbar,
+  );
+  diagram.dispose = () => {
+    observer.disconnect();
+    disposeExpandedView();
+    disposeCopy();
+  };
+}
+
+function enableExpandedView(figure, copyBar, viewport, toolbar) {
+  const dialog = document.createElement('dialog');
+  const content = document.createElement('div');
+  const expand = document.createElement('button');
+  const expandIcon = `<svg viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+    stroke-linejoin="round" aria-hidden="true">
+    <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>
+  </svg>`;
+  const closeIcon = `<svg viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+    aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>`;
+  let expanded = false;
+  let previousMinHeight;
+  dialog.className = 'mermaid-dialog';
+  dialog.setAttribute('aria-label', 'Expanded Mermaid diagram');
+  content.className = 'mermaid-dialog-content';
+  expand.className = 'mermaid-copy mermaid-expand icon-button';
+  expand.type = 'button';
+  expand.setAttribute('aria-haspopup', 'dialog');
+  dialog.append(content);
+  figure.append(dialog);
+  copyBar.append(expand);
+
+  function updateButton(open) {
+    const label = open ? 'Close expanded diagram' : 'Expand diagram';
+    expand.innerHTML = open ? closeIcon : expandIcon;
+    expand.title = label;
+    expand.setAttribute('aria-label', label);
+  }
+
+  function restore(focus = true) {
+    if (!expanded) return;
+    expanded = false;
+    dialog.before(copyBar, viewport, toolbar);
+    figure.style.minHeight = previousMinHeight;
+    updateButton(false);
+    if (focus) expand.focus({ preventScroll: true });
+  }
+
+  function close() {
+    if (dialog.open) dialog.close();
+    restore();
+  }
+
+  function open() {
+    if (expanded) return;
+    previousMinHeight = figure.style.minHeight;
+    const height = figure.getBoundingClientRect().height;
+    dialog.showModal();
+    figure.style.minHeight = `${height}px`;
+    expanded = true;
+    content.append(copyBar, viewport, toolbar);
+    updateButton(true);
+    expand.focus({ preventScroll: true });
+  }
+
+  updateButton(false);
+  expand.addEventListener('click', () => expanded ? close() : open());
+  dialog.addEventListener('close', () => restore());
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') event.stopPropagation();
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right
+        || event.clientY < rect.top || event.clientY > rect.bottom) {
+      close();
+    }
+  });
+
+  return () => {
+    if (dialog.open) dialog.close();
+    restore(false);
+    dialog.remove();
+  };
+}
+
 function renderDiagrams() {
   if (!mermaid) return;
   renderQueue = renderQueue.then(async () => {
@@ -150,7 +442,9 @@ function renderDiagrams() {
           figure.className = 'mermaid';
           diagram.pre.after(figure);
         }
+        diagram.dispose?.();
         figure.innerHTML = svg;
+        enableDiagramViewer(figure, diagram);
         diagram.pre.hidden = true;
       } catch (error) {
         console.warn('Mermaid rendering failed', error);
@@ -170,36 +464,56 @@ const checkIcon = `<svg viewBox="0 0 24 24" fill="none"
   stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>`;
 
+function bindCopyButton(button, getText, label, failureLabel) {
+  let timer;
+  let disposed = false;
+  button.type = 'button';
+
+  function updateButton(icon, title) {
+    button.innerHTML = icon;
+    button.title = title;
+    button.setAttribute('aria-label', title);
+  }
+
+  function resetButton() {
+    updateButton(copyIcon, label);
+    button.classList.remove('copied');
+  }
+
+  resetButton();
+  button.addEventListener('click', async () => {
+    clearTimeout(timer);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(getText());
+      copied = true;
+    } catch { /* Clipboard access may be denied. */ }
+
+    if (disposed) return;
+    updateButton(copied ? checkIcon : copyIcon,
+      copied ? 'Copied!' : failureLabel);
+    button.classList.toggle('copied', copied);
+    clearTimeout(timer);
+    timer = setTimeout(resetButton, 2000);
+  });
+
+  return () => {
+    disposed = true;
+    clearTimeout(timer);
+  };
+}
+
 function addCopyButtons() {
   for (const code of document.querySelectorAll('article pre > code:not(.language-mermaid)')) {
     const pre = code.parentElement;
     const wrapper = document.createElement('div');
     const button = document.createElement('button');
-    let timer;
     wrapper.className = 'code-block';
     button.className = 'copy-button';
-    button.type = 'button';
-    function updateButton(icon, label) {
-      button.innerHTML = icon;
-      button.title = label;
-      button.setAttribute('aria-label', label);
-    }
-    updateButton(copyIcon, 'Copy code');
-    button.addEventListener('click', async () => {
-      clearTimeout(timer);
-      try {
-        await navigator.clipboard.writeText(code.textContent);
-        updateButton(checkIcon, 'Copied!');
-        button.classList.add('copied');
-      } catch {
-        updateButton(copyIcon, 'Copy failed — select code manually');
-        button.classList.remove('copied');
-      }
-      timer = setTimeout(() => {
-        updateButton(copyIcon, 'Copy code');
-        button.classList.remove('copied');
-      }, 2000);
-    });
+    bindCopyButton(
+      button, () => code.textContent,
+      'Copy code', 'Copy failed — select code manually',
+    );
     pre.before(wrapper);
     wrapper.append(pre, button);
   }
