@@ -50,16 +50,45 @@ systemTheme.addEventListener('change', () => {
   renderDiagrams();
 });
 
-function toggleMenu(open) {
-  sidebar.classList.toggle('open', open);
+const compactLayout = matchMedia('(max-width: 1024px)');
+const sidebarKey = `websitize-sidebar:${new URL(
+  sidebar.querySelector('#search').dataset.index, location.href
+).pathname}`;
+let desktopOpen = true;
+try { desktopOpen = localStorage.getItem(sidebarKey) !== 'closed'; }
+catch { /* Storage may be unavailable. */ }
+
+function toggleMenu(open, persist = false) {
+  root.dataset.sidebar = open ? 'open' : 'closed';
   menu.setAttribute('aria-expanded', String(open));
+  menu.setAttribute('aria-label', open ? 'Hide navigation' : 'Show navigation');
+  menu.title = open ? 'Hide navigation' : 'Show navigation';
+  if (persist && !compactLayout.matches) {
+    desktopOpen = open;
+    try { localStorage.setItem(sidebarKey, root.dataset.sidebar); }
+    catch { /* The preference still applies to this page. */ }
+  }
+  requestAnimationFrame(updateOutline);
 }
-menu.addEventListener('click', () => toggleMenu(!sidebar.classList.contains('open')));
+function syncLayout() {
+  toggleMenu(!compactLayout.matches && desktopOpen);
+}
+syncLayout();
+compactLayout.addEventListener('change', syncLayout);
+menu.addEventListener('click', () => {
+  toggleMenu(root.dataset.sidebar !== 'open', true);
+});
 sidebar.addEventListener('click', event => {
-  if (event.target.closest('a')) toggleMenu(false);
+  if (compactLayout.matches && event.target.closest('a')) toggleMenu(false);
+});
+document.querySelector('#main').addEventListener('click', () => {
+  if (compactLayout.matches && root.dataset.sidebar === 'open') toggleMenu(false);
 });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') toggleMenu(false);
+  if (event.key === 'Escape' && root.dataset.sidebar === 'open') {
+    toggleMenu(false, true);
+    menu.focus();
+  }
 });
 
 const outlineToggle = sidebar.querySelector('.outline-toggle');
@@ -206,9 +235,94 @@ const navigation = sidebar.querySelector('nav');
 let searchIndex;
 let searchVersion = 0;
 
+const resultLimit = 50;
+
+function findMatches(documents, query) {
+  const terms = query.toLowerCase().split(/\s+/);
+  const containsAll = text => terms.every(term => text.includes(term));
+  const matches = [];
+  for (const doc of documents) {
+    const identity = `${doc.title} ${doc.source}`.toLowerCase();
+    const titleMatch = containsAll(identity);
+    if (titleMatch) {
+      matches.push({ doc, heading: doc.title, url: doc.url,
+        text: '', score: 4 });
+    }
+    for (const section of doc.sections) {
+      const heading = section.heading.toLowerCase();
+      const body = section.text.toLowerCase();
+      const sectionText = `${heading} ${body}`;
+      if (!containsAll(`${identity} ${sectionText}`)) continue;
+      if (titleMatch && !containsAll(sectionText)) continue;
+      if (titleMatch && heading === doc.title.toLowerCase() && !containsAll(body)) continue;
+      const score = containsAll(heading) ? 3 : containsAll(sectionText) ? 2 : 1;
+      matches.push({ doc, ...section, score });
+    }
+  }
+  return matches.sort((a, b) => b.score - a.score);
+}
+
+function queryPattern(query) {
+  const terms = [...new Set(query.split(/\s+/))];
+  const escaped = terms.sort((a, b) => b.length - a.length)
+    .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(escaped.join('|'), 'giu');
+}
+
+function appendHighlighted(element, text, pattern) {
+  let cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    element.append(text.slice(cursor, match.index));
+    const mark = document.createElement('mark');
+    mark.textContent = match[0];
+    element.append(mark);
+    cursor = match.index + match[0].length;
+  }
+  element.append(text.slice(cursor));
+}
+
+function excerpt(text, pattern) {
+  const match = text.matchAll(pattern).next().value;
+  const start = Math.max(0, (match?.index ?? 0) - 45);
+  const end = Math.min(text.length, start + 170);
+  return `${start ? '…' : ''}${text.slice(start, end)}${end < text.length ? '…' : ''}`;
+}
+
+function renderSearch(matches, query, indexUrl) {
+  if (!matches.length) {
+    results.textContent = 'No matching results.';
+    return;
+  }
+  const count = document.createElement('p');
+  count.className = 'search-count';
+  count.textContent = matches.length > resultLimit
+    ? `Showing ${resultLimit} of ${matches.length} results`
+    : `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`;
+  results.append(count);
+  const pattern = queryPattern(query);
+  for (const match of matches.slice(0, resultLimit)) {
+    const link = document.createElement('a');
+    link.href = new URL(match.url, indexUrl);
+    const title = document.createElement('span');
+    title.className = 'search-title';
+    appendHighlighted(title, match.heading, pattern);
+    const source = document.createElement('span');
+    source.className = 'search-source';
+    source.textContent = `${match.doc.title} · ${match.doc.source}`;
+    link.append(title, source);
+    if (match.text) {
+      const snippet = document.createElement('span');
+      snippet.className = 'search-snippet';
+      appendHighlighted(snippet, excerpt(match.text, pattern), pattern);
+      link.append(snippet);
+    }
+    results.append(link);
+  }
+}
+
 search.addEventListener('input', async () => {
   const version = ++searchVersion;
-  const query = search.value.trim().toLowerCase();
+  const query = search.value.trim();
   results.replaceChildren();
   results.hidden = !query;
   navigation.hidden = Boolean(query);
@@ -224,18 +338,7 @@ search.addEventListener('input', async () => {
     }
     const documents = await searchIndex;
     if (version !== searchVersion) return;
-    const terms = query.split(/\s+/);
-    const matches = documents.filter(doc => {
-      const text = `${doc.title} ${doc.text}`.toLowerCase();
-      return terms.every(term => text.includes(term));
-    });
-    for (const doc of matches) {
-      const link = document.createElement('a');
-      link.href = new URL(doc.url, indexUrl);
-      link.textContent = doc.title;
-      results.append(link);
-    }
-    if (!matches.length) results.textContent = 'No matching documents.';
+    renderSearch(findMatches(documents, query), query, indexUrl);
   } catch {
     if (version === searchVersion) results.textContent = 'Search unavailable.';
   }

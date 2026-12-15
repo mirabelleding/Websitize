@@ -14,6 +14,7 @@ from websitize.document import (
     relative_url,
     rewrite_links,
 )
+from websitize.search import index_document
 
 MARKER = ".websitize"
 
@@ -166,11 +167,7 @@ def build(
             encoding="utf-8",
         )
         index = [
-            {
-                "title": document.title,
-                "url": quote(document.output),
-                "text": " ".join(document.body.stripped_strings),
-            }
+            index_document(document)
             for document in documents.values()
         ]
         (staging / "search.json").write_text(

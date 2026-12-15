@@ -1,3 +1,4 @@
+
 :root {
   color-scheme: light;
   --bg: #fcfaff;
@@ -17,6 +18,10 @@
   --outline-line: #c7afd9;
   --code: #f1edf3;
   --code-border: #e0d8e4;
+  --heading-1: #302832;
+  --heading-2: #a13c74;
+  --heading-3: #69439b;
+  --heading-4: #9c5864;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -39,6 +44,10 @@
     --outline-line: #75618c;
     --code: #232127;
     --code-border: #37313b;
+    --heading-1: #edeaf0;
+    --heading-2: #f0a6ca;
+    --heading-3: #c3a5ff;
+    --heading-4: #e8b4b8;
   }
 }
 
@@ -61,6 +70,10 @@
   --outline-line: #75618c;
   --code: #232127;
   --code-border: #37313b;
+  --heading-1: #edeaf0;
+  --heading-2: #f0a6ca;
+  --heading-3: #c3a5ff;
+  --heading-4: #e8b4b8;
 }
 
 :root {
@@ -76,7 +89,8 @@ body {
   background: var(--bg);
 }
 
-.topbar, #sidebar {
+.topbar,
+#sidebar {
   background: var(--panel);
 }
 
@@ -103,16 +117,22 @@ body {
   border-color: var(--accent-purple);
 }
 
-nav .document-row, nav a {
+#search-results mark {
+  color: var(--accent-pink);
+}
+
+nav .document-row,
+nav a {
   border-radius: 8px;
 }
 
-nav .document-row:hover, nav a:hover {
+nav .document-row:hover,
+nav a:hover {
   background: var(--selected);
   color: var(--accent-pink);
 }
 
-/* The selected row echoes the softly outlined SVG domain cards. */
+/* The selected row echoes the MI77 signature domain cards. */
 nav .document-row.selected {
   position: relative;
   background: var(--selection-gradient);
@@ -137,9 +157,28 @@ nav .outline {
   border-left-color: var(--outline-line);
 }
 
-nav .outline a.current, nav .outline a.selected {
+nav .outline a.current,
+nav .outline a.selected {
   color: var(--accent-pink);
   background: transparent;
+}
+
+article h1 {
+  color: var(--heading-1);
+}
+
+article h2 {
+  color: var(--heading-2);
+}
+
+article h3 {
+  color: var(--heading-3);
+}
+
+article h4,
+article h5,
+article h6 {
+  color: var(--heading-4);
 }
 
 article a:hover {
@@ -171,6 +210,7 @@ article pre code.hljs {
   color: var(--muted);
 }
 
-.copy-button:hover, .copy-button.copied {
+.copy-button:hover,
+.copy-button.copied {
   color: var(--accent-purple);
 }
