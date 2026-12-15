@@ -1,3 +1,4 @@
+import json
 import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -56,12 +57,22 @@ def run_build(
 
 @app.command()
 def build(
-    root: Path = Path("."),
-    config: Path | None = None,
-    output: str | None = None,
-    theme: Annotated[str | None, typer.Option()] = None,
+    root: Annotated[
+        Path, typer.Option(help="Project source directory.")
+    ] = Path("."),
+    config: Annotated[
+        Path | None, typer.Option(help="YAML configuration file.")
+    ] = None,
+    output: Annotated[
+        str | None, typer.Option(help="Website output directory.")
+    ] = None,
+    theme: Annotated[
+        str | None,
+        typer.Option(help="Built-in theme. Run websitize themes to list.")
+    ] = None,
     css: Annotated[
-        Path | None, typer.Option(help="Custom CSS file.")
+        Path | None,
+        typer.Option(help="Custom CSS layered over the selected theme.")
     ] = None,
 ) -> None:
     """Generate a static website."""
@@ -70,11 +81,21 @@ def build(
 
 @app.command()
 def serve(
-    root: Path = Path("."),
-    config: Path | None = None,
-    output: str | None = None,
-    port: int = 8000,
-    open_browser: bool = False,
+    root: Annotated[
+        Path, typer.Option(help="Project source directory.")
+    ] = Path("."),
+    config: Annotated[
+        Path | None, typer.Option(help="YAML configuration file.")
+    ] = None,
+    output: Annotated[
+        str | None, typer.Option(help="Generated website directory.")
+    ] = None,
+    port: Annotated[
+        int, typer.Option(help="Local HTTP server port.")
+    ] = 8000,
+    open_browser: Annotated[
+        bool, typer.Option(help="Open the website in the default browser.")
+    ] = False,
 ) -> None:
     """Serve an existing generated website."""
     resolved = settings(config, output, None)
@@ -112,26 +133,83 @@ def serve(
             pass
 
 
-@app.command()
-def init(path: Path = typer.Argument(Path("websitize.yml"))) -> None:
-    """Create an optional configuration file."""
+def create_file(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
 
-    try:
-        template = (
-            files("websitize")
-            .joinpath("resources", "websitize.yml")
-            .read_text(encoding="utf-8")
-        )
-        path.parent.mkdir(parents=True, exist_ok=True)
-
-        with path.open("x", encoding="utf-8") as stream:
-            stream.write(template)
-
-    except OSError as error:
-        typer.echo(f"Error: {error}", err=True)
-        raise typer.Exit(1) from error
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(content)
 
     typer.echo(f"Created: {path}")
+
+
+@app.command()
+def init(
+    path: Annotated[
+        Path, typer.Argument(help="Configuration file destination.")
+    ] = Path("websitize.yml"),
+    gh_pages: Annotated[
+        bool,
+        typer.Option(
+            help="Generate a GitHub Pages deployment workflow (pages.yml).",
+        ),
+    ] = False,
+) -> None:
+    """Create a configuration and optionally a Pages workflow."""
+    resources = files("websitize").joinpath("resources")
+    workflow = Path(".github/workflows/pages.yml")
+
+    try:
+        if gh_pages:
+            root = Path.cwd().resolve()
+            config = path.resolve()
+
+            if (
+                not config.is_relative_to(root)
+                or ".git" in config.relative_to(root).parts
+                or config == workflow.resolve()
+            ):
+                raise ValueError(
+                    "Configuration must be inside the source repository "
+                    "and distinct from the workflow"
+                )
+
+            if workflow.exists() or workflow.is_symlink():
+                raise FileExistsError(f"Already exists: {workflow}")
+
+            if not workflow.resolve().is_relative_to(root):
+                raise ValueError("Workflow must be inside the repository")
+
+            config_path = config.relative_to(root).as_posix()
+
+            if "${{" in config_path:
+                raise ValueError("Invalid GitHub Actions configuration path")
+
+            pages = (
+                resources.joinpath("pages.yml")
+                .read_text(encoding="utf-8")
+                .replace(
+                    "WEBSITIZE_CONFIG: websitize.yml",
+                    f"WEBSITIZE_CONFIG: {json.dumps(config_path)}",
+                    1,
+                )
+            )
+
+        if gh_pages and path.is_file():
+            typer.echo(f"Using existing configuration: {path}")
+
+        else:
+            template = (
+                resources.joinpath("websitize.yml")
+                .read_text(encoding="utf-8")
+            )
+            create_file(path, template)
+
+        if gh_pages:
+            create_file(workflow, pages)
+
+    except (OSError, ValueError) as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(1) from error
 
 
 @app.command()
@@ -145,6 +223,7 @@ def main(
     ctx: typer.Context,
     show_version: Annotated[bool, typer.Option("--version")] = False,
 ) -> None:
+    """Generate static websites from Markdown collections."""
     if show_version:
         typer.echo(version("websitize"))
         raise typer.Exit()

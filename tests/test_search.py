@@ -3,7 +3,6 @@ from pathlib import Path
 from urllib.parse import quote
 
 from bs4 import BeautifulSoup
-
 from websitize.builder import build
 from websitize.config import Config
 

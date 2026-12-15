@@ -5,12 +5,11 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from bs4 import BeautifulSoup
-from typer.testing import CliRunner
-
 import websitize.builder as builder
 import websitize.cli as cli
 import websitize.config as settings
+from bs4 import BeautifulSoup
+from typer.testing import CliRunner
 from websitize.builder import build
 from websitize.cli import app
 from websitize.config import Config, available_themes, github_url

@@ -1,15 +1,22 @@
+# In repository Settings → Pages, select GitHub Actions
+# as the deployment source.
+
 name: Documentation
 on:
   push:
+    # Change if your default branch is not main.
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -19,12 +26,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+
       - name: Generate website
+        env:
+          # Configuration path relative to the repository root.
+          WEBSITIZE_CONFIG: websitize.yml
+
+        # Optionally pin the Git URL to a tag or commit
+        # for reproducible builds.
         run: >-
           uvx --from git+https://github.com/mirabelleding/Websitize.git
-          websitize build
+          websitize build --config "$WEBSITIZE_CONFIG"
+          --output build/website
+
       - uses: actions/upload-pages-artifact@v3
         with:
+          # Must match the --output directory specified above.
           path: build/website
+
       - uses: actions/deploy-pages@v4
         id: deployment

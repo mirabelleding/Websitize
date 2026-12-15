@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
-
 from websitize.builder import build
 from websitize.config import Config
 

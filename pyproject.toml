@@ -47,3 +47,8 @@ websitize = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = [
+    "--cov=websitize",
+    "--cov-report=term-missing",
+    "--cov-fail-under=95",
+]

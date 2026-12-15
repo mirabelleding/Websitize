@@ -1,5 +1,13 @@
 # Websitize
 
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue?style=flat-square)](pyproject.toml)
+&nbsp;
+[![License](https://img.shields.io/github/license/mirabelleding/Websitize?style=flat-square&label=License)](LICENSE)
+</br>
+[![Tests](https://img.shields.io/github/actions/workflow/status/mirabelleding/Websitize/tests.yml?branch=main&style=flat-square&label=Tests)](https://github.com/mirabelleding/Websitize/actions/workflows/tests.yml)
+&nbsp;
+[![Coverage](https://img.shields.io/badge/Coverage-%E2%89%A595%25-green?style=flat-square)](pyproject.toml)
+
 Lightweight, configurable static website generator that transforms Markdown collections into structured, navigable websites.
 
 ***Demo:** [Aptivi-Laboratoire documentation](https://mirabelleding.github.io/Aptivi-Laboratoire/)*
@@ -72,14 +80,13 @@ Navigation supports expandable outlines and active section tracking. Code blocks
 
 ## Deployment
 
-The generated website requires no backend. For GitHub Pages, select GitHub Actions as the deployment source and copy the [example Pages workflow](examples/pages.yml) into `.github/workflows/`. A [sample configuration](examples/websitize.yml) is also provided.
+The generated website requires no backend. Generate a GitHub Pages deployment workflow *(pages.yml)* from the repository root:
 
-```yaml
-- name: Generate website
-  run: uvx --from git+https://github.com/mirabelleding/Websitize.git websitize build
+```bash
+websitize init --gh-pages
 ```
 
-Upload the generated directory as the Pages artifact. Add `--config` when using a configuration file, and pin the Git URL to a tag or commit for reproducible builds. Generated HTML need not be committed.
+Select GitHub Actions as the deployment source in `Settings` → `Pages`, then commit and push the configuration and workflow. Generated HTML need not be committed.
 
 ## Advent
 
