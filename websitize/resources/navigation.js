@@ -407,6 +407,11 @@ function enableExpandedView(figure, copyBar, viewport, toolbar) {
 
   updateButton(false);
   expand.addEventListener('click', () => expanded ? close() : open());
+  viewport.addEventListener('dblclick', event => {
+    event.preventDefault();
+
+    if (!expanded) open();
+  });
   dialog.addEventListener('close', () => restore());
   dialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') event.stopPropagation();
