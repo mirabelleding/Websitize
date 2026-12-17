@@ -25,10 +25,15 @@ def test_section_search_index(tmp_path: Path) -> None:
     )
     config = Config()
     build(tmp_path, config)
+
     site = tmp_path / config.output
-    index = json.loads((site / "search.json").read_text())
+    index = json.loads(
+        (site / "search.json")
+        .read_text()
+    )
     document = index[1]
     url = quote("docs/a guide.html")
+
     assert document == {
         "title": "Guide",
         "source": source,
@@ -60,7 +65,8 @@ def test_section_search_index(tmp_path: Path) -> None:
         ],
     }
     page = BeautifulSoup(
-        (site / "docs/a guide.html").read_text(), "html.parser",
+        (site / "docs/a guide.html").read_text(),
+        "html.parser",
     )
     assert page.select_one("#search")["placeholder"] == "Search"
     assert page.select_one("#menu")["aria-controls"] == "sidebar"
@@ -69,13 +75,20 @@ def test_section_search_index(tmp_path: Path) -> None:
 
 def test_search_without_headings(tmp_path: Path) -> None:
     (tmp_path / "README.md").write_text(
-        "A searchable paragraph.\n", encoding="utf-8",
+        "A searchable paragraph.\n",
+        encoding="utf-8",
     )
     config = Config()
     build(tmp_path, config)
     site = tmp_path / config.output
-    index = json.loads((site / "search.json").read_text())
-    assert index[0]["sections"] == [{
-        "heading": "README", "url": "index.html",
-        "text": "A searchable paragraph.",
-    }]
+    index = json.loads(
+        (site / "search.json")
+        .read_text()
+    )
+
+    assert index[0]["sections"] == [
+        {
+            "heading": "README", "url": "index.html",
+            "text": "A searchable paragraph.",
+        }
+    ]

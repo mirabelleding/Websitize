@@ -92,7 +92,7 @@ def serve(
     ] = None,
     port: Annotated[
         int, typer.Option(help="Local HTTP server port.")
-    ] = 8000,
+    ] = 7777,
     open_browser: Annotated[
         bool, typer.Option(help="Open the website in the default browser.")
     ] = False,

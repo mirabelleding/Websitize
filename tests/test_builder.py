@@ -12,7 +12,8 @@ from bs4 import BeautifulSoup
 from typer.testing import CliRunner
 from websitize.builder import build
 from websitize.cli import app
-from websitize.config import Config, available_themes, github_url
+from websitize.config import Config, available_themes
+from websitize.repository import repository_url
 
 
 @pytest.fixture
@@ -105,8 +106,8 @@ def test_unowned_output(root: Path) -> None:
     "git@github.com:user/project.git",
     "ssh://git@github.com/user/project.git",
 ])
-def test_github_url(url: str) -> None:
-    assert github_url(url) == "https://github.com/user/project"
+def test_repository_url_defaults(url: str) -> None:
+    assert repository_url(url) == "https://github.com/user/project"
 
 
 def test_cli(root: Path) -> None:
@@ -170,7 +171,7 @@ def test_serve_and_chain(
     monkeypatch.chdir(root)
     server = MagicMock()
     server.__enter__.return_value = server
-    server.server_port = 8000
+    server.server_port = 7777
     monkeypatch.setattr(
         cli, "ThreadingHTTPServer", lambda *args: server,
     )
@@ -195,7 +196,7 @@ def test_chain_custom_output(
     monkeypatch.chdir(root)
     server = MagicMock()
     server.__enter__.return_value = server
-    server.server_port = 8080
+    server.server_port = 7777
     factory = MagicMock(return_value=server)
     monkeypatch.setattr(cli, "ThreadingHTTPServer", factory)
     result = CliRunner().invoke(app, [
@@ -292,7 +293,7 @@ def test_serve_explicit_config(
     config.write_text("output: site\n")
     server = MagicMock()
     server.__enter__.return_value = server
-    server.server_port = 8000
+    server.server_port = 7777
     factory = MagicMock(return_value=server)
     monkeypatch.setattr(cli, "ThreadingHTTPServer", factory)
     runner = CliRunner()

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from websitize.document import parse_document
+from websitize.page import parse_page
 
 
 @pytest.mark.parametrize("trusted_html", [False, True])
@@ -22,7 +22,7 @@ def test_fenced_math(tmp_path: Path, trusted_html: bool) -> None:
         "```mermaid\ngraph TD\nA --> B\n```\n",
         encoding="utf-8",
     )
-    document = parse_document(
+    document = parse_page(
         tmp_path, source, source, trusted_html,
     )
     blocks = document.body.select("div.math")
@@ -50,6 +50,6 @@ def test_math_fence_variants(tmp_path: Path, fence: str) -> None:
         f"{fence}math\n\n{fence}\n",
         encoding="utf-8",
     )
-    document = parse_document(tmp_path, source, source, False)
+    document = parse_page(tmp_path, source, source, False)
     assert document.body.select_one("blockquote div.math")
     assert len(document.body.select("div.math")) == 2

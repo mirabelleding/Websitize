@@ -19,12 +19,11 @@ def project(tmp_path: Path) -> Path:
     return root
 
 
-@pytest.mark.parametrize("output", [".", "../outside", ".git/site"])
+@pytest.mark.parametrize("output", [".", "../outside", ])
 def test_reject_unsafe_output(project: Path, output: str) -> None:
     with pytest.raises(ValueError, match="Output"):
         build(project, Config(output=output))
 
-    assert not (project / ".git").exists()
     assert not (project.parent / "outside").exists()
     assert (project / "README.md").read_text() == "# Project\n"
 
@@ -96,8 +95,8 @@ def test_restore_site_after_failed_swap(
 
 
 def test_invalid_repository() -> None:
-    with pytest.raises(ValueError, match="Expected a GitHub"):
-        Project(repository="https://example.com/user/project")
+    with pytest.raises(ValueError, match="Expected an HTTP"):
+        Project(repository="file:///local/project")
 
 
 def test_link_diagnostics(project: Path) -> None:

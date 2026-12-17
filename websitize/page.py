@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 from mistune.plugins.math import render_block_math
 
 from websitize.config import Project
+from websitize.repository import source_url
 
 
 @dataclass
@@ -22,7 +23,7 @@ class Heading:
 
 
 @dataclass
-class Document:
+class Page:
     source: str
     output: str
     title: str
@@ -57,22 +58,28 @@ class MarkdownRenderer(mistune.HTMLRenderer):
         language = (info or "").split(maxsplit=1)
 
         if language and language[0] == "math":
-            return render_block_math(self, code.rstrip("\n"))
+            return render_block_math(
+                self,
+                code.rstrip("\n")
+            )
 
         return super().block_code(code, info)
 
 
-def parse_document(
+def parse_page(
     root: Path,
     source: str,
     entry: str,
     trusted_html: bool,
-) -> Document:
+) -> Page:
     markdown = mistune.create_markdown(
         renderer=MarkdownRenderer(escape=False),
         plugins=[
-            "table", "strikethrough",
-            "task_lists", "url", "math",
+            "table",
+            "strikethrough",
+            "task_lists",
+            "url",
+            "math",
         ],
     )
     html = markdown(
@@ -86,18 +93,36 @@ def parse_document(
             tags=HTML_TAGS,
             attributes=HTML_ATTRIBUTES,
             clean_content_tags={
-                "script", "style", "iframe", "object", "template",
+                "script",
+                "style",
+                "iframe",
+                "object",
+                "template",
             },
-            url_schemes={"http", "https", "mailto", "tel"},
+            url_schemes={
+                "http",
+                "https",
+                "mailto",
+                "tel"
+            },
+
             filter_style_properties={"text-align"},
             set_tag_attribute_values={
-                "input": {"type": "checkbox", "disabled": ""},
+                "input": {
+                    "type": "checkbox",
+                    "disabled": ""
+                },
             },
         )
 
     body = BeautifulSoup(html, "html.parser")
     headings = []
-    used = {tag["id"] for tag in body.select("[id]")}
+
+    used = {
+        tag["id"]
+        for tag
+        in body.select("[id]")
+    }
 
     for tag in body.select("h1, h2, h3, h4, h5, h6"):
         title = tag.get_text()
@@ -118,24 +143,44 @@ def parse_document(
 
         tag["id"] = anchor
         used.add(anchor)
-        tag.insert(0, body.new_tag("a", attrs={
-            "class": "heading-anchor",
-            "href": f"#{quote(anchor)}",
-            "aria-label": f"Permalink to {title}",
-            "title": "Link to this section",
-        }))
+
+        tag.insert(
+            0,
+            body
+            .new_tag(
+                "a",
+                attrs={
+                    "class": "heading-anchor",
+                    "href": f"#{quote(anchor)}",
+                    "aria-label": f"Permalink to {title}",
+                    "title": "Link to this section",
+                }
+            )
+        )
+
         headings.append(
-            Heading(int(tag.name[1]), title, anchor)
+            Heading(
+                int(tag.name[1]),
+                title,
+                anchor,
+            )
         )
 
     output = (
         "index.html"
         if source == entry
-        else str(PurePosixPath(source).with_suffix(".html"))
+        else str(
+            PurePosixPath(source)
+            .with_suffix(".html")
+        )
     )
-    title = headings[0].title if headings else Path(source).stem
+    title = (
+        headings[0].title
+        if headings
+        else Path(source).stem
+    )
 
-    return Document(source, output, title, headings, body)
+    return Page(source, output, title, headings, body)
 
 
 def relative_url(origin: str, destination: str) -> str:
@@ -148,15 +193,15 @@ def relative_url(origin: str, destination: str) -> str:
 
 
 def rewrite_links(
-    document: Document,
-    documents: dict[str, Document],
+    page: Page,
+    pages: dict[str, Page],
     root: Path,
     staging: Path,
     project: Project,
 ) -> list[str]:
     warnings = []
 
-    for tag in document.body.select("a[href], img[src]"):
+    for tag in page.body.select("a[href], img[src]"):
         attr = "href" if tag.name == "a" else "src"
         original = str(tag[attr])
         url = urlsplit(original)
@@ -167,10 +212,10 @@ def rewrite_links(
         if not url.path:
             if (
                 url.fragment
-                and not document.body.find(id=unquote(url.fragment))
+                and not page.body.find(id=unquote(url.fragment))
             ):
                 warnings.append(
-                    f"{document.source}: missing anchor: {original}"
+                    f"{page.source}: missing anchor: {original}"
                 )
 
             continue
@@ -179,7 +224,7 @@ def rewrite_links(
             unquote(url.path).lstrip("/")
             if url.path.startswith("/")
             else posixpath.join(
-                posixpath.dirname(document.source),
+                posixpath.dirname(page.source),
                 unquote(url.path),
             )
         )
@@ -190,15 +235,18 @@ def rewrite_links(
             or ".git" in Path(target).parts
         ):
             warnings.append(
-                f"{document.source}: outside source tree: {original}"
+                f"{page.source}: outside source tree: {original}"
             )
             tag.attrs.pop(attr, None)
 
             continue
 
-        if target in documents and tag.name == "a":
-            destination = documents[target]
-            path = relative_url(document.output, destination.output)
+        if target in pages and tag.name == "a":
+            destination = pages[target]
+            path = relative_url(
+                page.output,
+                destination.output,
+            )
 
             if (
                 url.fragment
@@ -207,12 +255,12 @@ def rewrite_links(
                 )
             ):
                 warnings.append(
-                    f"{document.source}: missing anchor: {original}"
+                    f"{page.source}: missing anchor: {original}"
                 )
 
         elif not local.exists():
             warnings.append(
-                f"{document.source}: missing target: {original}"
+                f"{page.source}: missing target: {original}"
             )
 
             continue
@@ -220,81 +268,42 @@ def rewrite_links(
         elif tag.name == "img" and local.is_file():
             asset = f"_assets/{target}"
             destination = staging / asset
-            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.parent.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+
             shutil.copyfile(local, destination)
-            path = relative_url(document.output, asset)
+            path = relative_url(page.output, asset)
 
         elif project.repository:
-            kind = "tree" if local.is_dir() else "blob"
-            path = (
-                f"{project.repository}/{kind}/"
-                f"{quote(project.revision or 'HEAD', safe='')}/"
-                f"{quote(target)}"
+            template = (
+                project.links.directory
+                if local.is_dir()
+                else project.links.file
+            )
+            path = source_url(
+                project.repository,
+                project.revision or "HEAD",
+                target,
+                template,
             )
 
         else:
             warnings.append(
-                f"{document.source}: unpublished target: {original}"
+                f"{page.source}: unpublished target: {original}"
             )
 
             continue
 
-        tag[attr] = urlunsplit((
-            "", "", path, url.query, url.fragment,
+        destination_url = urlsplit(path)
+        query = "&".join(filter(None, (
+            destination_url.query,
+            url.query,
+        )))
+        tag[attr] = urlunsplit(destination_url._replace(
+            query=query,
+            fragment=url.fragment or destination_url.fragment,
         ))
 
     return warnings
-
-
-def outline(headings: list[Heading]) -> list[Heading]:
-    roots: list[Heading] = []
-    stack: list[Heading] = []
-
-    for heading in headings:
-        node = Heading(heading.level, heading.title, heading.anchor)
-
-        while stack and stack[-1].level >= node.level:
-            stack.pop()
-
-        (stack[-1].children if stack else roots).append(node)
-        stack.append(node)
-
-    return roots
-
-
-@dataclass
-class NavigationItem:
-    active: bool
-    href: str
-    label: str
-    headings: list[Heading]
-
-
-def navigation(
-    current: Document,
-    documents: dict[str, Document],
-    entry: str,
-) -> list[NavigationItem]:
-    items = []
-
-    for document in documents.values():
-        active = current.source == document.source
-        href = relative_url(current.output, document.output)
-        label = (
-            "README"
-            if document.source == entry == "README.md"
-            else document.title
-        )
-        headings = document.headings
-
-        if headings and headings[0].level == 1:
-            headings = headings[1:]
-
-        items.append(NavigationItem(
-            active=active,
-            href=href,
-            label=label,
-            headings=outline(headings),
-        ))
-
-    return items

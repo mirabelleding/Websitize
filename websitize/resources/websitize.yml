@@ -12,13 +12,24 @@ project:
   # Optional namespace displayed before the project title (e.g. MI77-LAB).
   namespace: ""
 
-  # auto uses the Git origin remote. Specify a GitHub repository URL
+  # auto uses the Git origin remote. Specify a repository URL
   # explicitly, or use null to omit repository and source links.
   repository: auto
 
   # Git revision used in source links (commit, branch or tag).
   # null uses the current Git commit, falling back to HEAD.
   revision: null
+
+  # URL templates for source files and directories. Defaults follow
+  # GitHub conventions. Paths are relative to the source root.
+  # Customize the templates to match your repository's URL structure.
+  links:
+    file: "{repository}/blob/{revision}/{path}"
+    directory: "{repository}/tree/{revision}/{path}"
+
+  # github uses the bundled icon; null hides the icon, not the link.
+  # Alternatively specify a trusted local image, relative to --root.
+  repository_icon: github
 
 source:
   # Markdown document rendered as the homepage (index.html).

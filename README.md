@@ -71,6 +71,36 @@ websitize serve --config websitize.yml
 See the [example configuration](websitize/resources/websitize.yml)
 for reference.
 
+### Repository integration
+
+Repository links are optional and independent of website deployment.
+By default, `project.repository: auto` resolves the Git origin remote,
+and `project.revision: null` resolves the current commit (or `HEAD`).
+Set `repository` to an explicit HTTP(S) or SSH repository URL, or to
+`null` to omit repository links. Unresolvable automatic remotes do not
+prevent local generation.
+
+```yaml
+project:
+  repository: auto
+  revision: null
+  links:
+    file: "{repository}/blob/{revision}/{path}"
+    directory: "{repository}/tree/{revision}/{path}"
+  repository_icon: github
+```
+
+The URL templates default to GitHub conventions. Customize them to
+match the repository's web URL structure. Each template starts with
+`{repository}` followed by `/`, `?` or `#`, and includes `{path}`.
+`{revision}` is optional. The repository URL is normalized, and revision
+and source-root-relative path values are URL-encoded before substitution.
+SSH remotes are converted to HTTPS URLs without credentials or SSH ports;
+use an explicit web URL if the web endpoint differs from the Git remote.
+
+Set `repository_icon: null` to hide the icon while retaining the link,
+or specify a trusted local image relative to the source root. The image
+is included in the generated website.
 
 ## Rendering
 
@@ -80,7 +110,7 @@ Navigation supports expandable outlines and active section tracking. Code blocks
 
 ## Deployment
 
-The generated website requires no backend. Generate a GitHub Pages deployment workflow *(pages.yml)* from the repository root:
+The generated website requires no backend and can be deployed to any static web server. Generate a GitHub Pages deployment workflow *(pages.yml)* from the repository root:
 
 ```bash
 websitize init --gh-pages
