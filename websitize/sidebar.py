@@ -94,9 +94,7 @@ def index_page(page: Page) -> dict:
 
             current = headings[node["id"]]
             heading = current.title
-            target = f"{url}#{
-                quote(current.anchor, safe='')
-            }"
+            target = f"{url}#{quote(current.anchor, safe='')}"
             parts = []
 
         elif type(node) is NavigableString:
