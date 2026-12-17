@@ -1,5 +1,32 @@
 
 :root {
+  /* Mermaid palette: MI77-ThemesStudio, d16f0c8. */
+  --mermaid-theme: base;
+  --mermaid-classes: pink rose lightPink magenta purple
+    violet lavender amber slate;
+  --mermaid-node-fill: #6e4963;
+  --mermaid-node-stroke: #f0a6ca;
+  --mermaid-node-text: #ffd4eb;
+  --mermaid-class-pink: fill:var(--mermaid-node-fill),
+    stroke:var(--mermaid-node-stroke),
+    color:var(--mermaid-node-text),stroke-width:1px;
+  --mermaid-class-rose: fill:#543b42,stroke:#e8b4b8,
+    color:#f4d3d6,stroke-width:1px;
+  --mermaid-class-lightPink: fill:#47343e,stroke:#ffb2da,
+    color:#ffe5f8,stroke-width:1px;
+  --mermaid-class-magenta: fill:#78456e,stroke:#d98ac7,
+    color:#f5c6eb,stroke-width:1px;
+  --mermaid-class-purple: fill:#564072,stroke:#c3a5ff,
+    color:#e4d6ff,stroke-width:1px;
+  --mermaid-class-violet: fill:#352e50,stroke:#ad9afb,
+    color:#d9d0ff,stroke-width:1px;
+  --mermaid-class-lavender: fill:#504861,stroke:#d5c4ef,
+    color:#ede5fa,stroke-width:1px;
+  --mermaid-class-amber: fill:#715d47,stroke:#fca875,
+    color:#ffdbb9,stroke-width:1px;
+  --mermaid-class-slate: fill:#242d38,stroke:#94bfff,
+    color:#d2e4fa,stroke-width:1px;
+
   color-scheme: light;
   --bg: #fcfaff;
   --panel: #f5f0f7;

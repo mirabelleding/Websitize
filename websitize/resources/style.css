@@ -375,9 +375,6 @@ article .mermaid {
   flex-direction: column;
   width: max-content;
   margin: 8px 0 8px auto;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--panel);
 }
 
 .mermaid-toolbar button {
@@ -385,26 +382,9 @@ article .mermaid {
   height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: 6px;
   background: transparent;
   font-size: 16px;
-  font-variant-numeric: tabular-nums;
-}
-
-.mermaid-toolbar button + button {
-  border-top: 1px solid var(--line);
-}
-
-.mermaid-toolbar button:first-child {
-  border-radius: 5px 5px 0 0;
-}
-
-.mermaid-toolbar button:last-child {
-  border-radius: 0 0 5px 5px;
-}
-
-.mermaid-toolbar button:nth-child(2) {
-  font-size: 11px;
 }
 
 .mermaid-toolbar button:hover:not(:disabled) {

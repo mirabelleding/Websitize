@@ -182,10 +182,7 @@ function enableDiagramViewer(figure, diagram) {
   }
 
   const plus = button('+', 'Zoom in', () => zoomBy(1.25));
-  const reset = button('100%', 'Reset diagram view', resetView);
   const minus = button('−', 'Zoom out', () => zoomBy(1 / 1.25));
-
-
 
   function updateView() {
     const limit = 1 - 1 / view.zoom;
@@ -200,9 +197,6 @@ function enableDiagramViewer(figure, diagram) {
     viewport.dataset.zoomed = String(view.zoom > 1);
     minus.disabled = view.zoom <= 1;
     plus.disabled = view.zoom >= maxZoom;
-    reset.textContent = `${Math.round(view.zoom * 100)}%`;
-    reset.setAttribute('aria-label',
-      `Reset diagram view (${reset.textContent})`);
   }
 
   function fitViewport() {
@@ -432,15 +426,82 @@ function enableExpandedView(figure, copyBar, viewport, toolbar) {
   };
 }
 
+function diagramTheme() {
+  const style = getComputedStyle(root);
+  const token = name => style.getPropertyValue(name).trim();
+  const dark = effectiveTheme() === 'dark';
+  const config = {
+    startOnLoad: false,
+    securityLevel: 'strict',
+    theme: token('--mermaid-theme') || (dark ? 'dark' : 'default'),
+  };
+
+  if (config.theme === 'base') {
+    config.themeVariables = {
+      darkMode: dark,
+      background: token('--bg'),
+      primaryColor: token('--mermaid-node-fill') || token('--selected'),
+      primaryTextColor: token('--mermaid-node-text') || token('--text'),
+      primaryBorderColor: token('--mermaid-node-stroke') || token('--accent'),
+      secondaryColor: token('--panel'),
+      tertiaryColor: token('--code'),
+      lineColor: token('--muted'),
+      textColor: token('--text'),
+      titleColor: token('--text'),
+      clusterBkg: token('--panel'),
+      clusterBorder: token('--outline-line'),
+      edgeLabelBackground: token('--bg'),
+      fontFamily: 'system-ui, sans-serif',
+      fontSize: '14px',
+    };
+    config.flowchart = { nodeSpacing: 24, rankSpacing: 28 };
+  }
+
+  const classes = new Map(
+    token('--mermaid-classes')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(name => [
+        name, token(`--mermaid-class-${name}`).replace(/\s+/g, ''),
+      ])
+      .filter(([, definition]) => definition),
+  );
+
+  return { config, classes };
+}
+
+function diagramDefinition(source, classes) {
+  if (!classes.size || !mermaid.detectType(source).startsWith('flowchart')) {
+    return source;
+  }
+
+  // Preserve explicit class definitions in the authored diagram.
+  const declared = new Set();
+  const pattern = /(?:^|[;\n])\s*classDef\s+([\w-]+(?:\s*,\s*[\w-]+)*)\s+/g;
+  for (const match of source.matchAll(pattern)) {
+    for (const name of match[1].split(',')) declared.add(name.trim());
+  }
+
+  const definitions = [...classes]
+    .filter(([name]) => !declared.has(name))
+    .map(([name, definition]) => `    classDef ${name} ${definition}`)
+    .join('\n');
+
+  return definitions ? `${source.trimEnd()}\n\n${definitions}\n` : source;
+}
+
 function renderDiagrams() {
   if (!mermaid) return;
   renderQueue = renderQueue.then(async () => {
-    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict',
-      theme: effectiveTheme() === 'dark' ? 'dark' : 'default' });
+    const { config, classes } = diagramTheme();
+    mermaid.initialize(config);
     const version = ++renderVersion;
     for (const [index, diagram] of diagrams.entries()) {
       try {
-        const { svg } = await mermaid.render(`diagram-${version}-${index}`, diagram.source);
+        const { svg } = await mermaid.render(
+          `diagram-${version}-${index}`,
+          diagramDefinition(diagram.source, classes),
+        );
         let figure = diagram.pre.nextElementSibling;
         if (!figure?.classList.contains('mermaid')) {
           figure = document.createElement('div');
