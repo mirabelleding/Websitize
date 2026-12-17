@@ -28,7 +28,7 @@ project:
     directory: "{repository}/tree/{revision}/{path}"
 
   # github uses the bundled icon; null hides the icon, not the link.
-  # Alternatively specify a trusted local image, relative to --root.
+  # Alternatively supply a custom local image, relative to --root. for example: assets/logo.svg
   repository_icon: github
 
 source:

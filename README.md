@@ -46,7 +46,7 @@ websitize themes                           # list available themes
 ```
 
 Default output: `build/website/`
-Default server: `http://127.0.0.1:8000`
+Default server: `http://127.0.0.1:7777`
 
 
 Run `websitize themes` to list available themes. To preview a theme,
@@ -73,12 +73,9 @@ for reference.
 
 ### Repository integration
 
-Repository links are optional and independent of website deployment.
-By default, `project.repository: auto` resolves the Git origin remote,
-and `project.revision: null` resolves the current commit (or `HEAD`).
-Set `repository` to an explicit HTTP(S) or SSH repository URL, or to
-`null` to omit repository links. Unresolvable automatic remotes do not
-prevent local generation.
+Repository URL templates default to GitHub conventions and can be customized for alternative repository structures. Supported placeholders are `{repository}`, `{revision}` and `{path}`.
+
+Set `repository_icon: null` to hide the icon, or specify a local image path relative to the source root.
 
 ```yaml
 project:
@@ -90,33 +87,24 @@ project:
   repository_icon: github
 ```
 
-The URL templates default to GitHub conventions. Customize them to
-match the repository's web URL structure. Each template starts with
-`{repository}` followed by `/`, `?` or `#`, and includes `{path}`.
-`{revision}` is optional. The repository URL is normalized, and revision
-and source-root-relative path values are URL-encoded before substitution.
-SSH remotes are converted to HTTPS URLs without credentials or SSH ports;
-use an explicit web URL if the web endpoint differs from the Git remote.
-
-Set `repository_icon: null` to hide the icon while retaining the link,
-or specify a trusted local image relative to the source root. The image
-is included in the generated website.
-
 ## Rendering
 
-Document outlines, heading anchors and search indices are derived automatically from Markdown sources. Relative document links resolve to generated HTML pages, and referenced local images are included in the output.
-
-Navigation supports expandable outlines and active section tracking. Code blocks include syntax highlighting and clipboard controls. Math, Mermaid diagrams and syntax highlighting use version-pinned CDN resources. Raw HTML is escaped by default and may be enabled explicitly for trusted sources.
+- Hierarchical document navigation, heading anchors and section-level search.
+- Automatic rewriting of relative links and inclusion of local images.
+- Syntax highlighting, clipboard controls, mathematical notation and interactive Mermaid diagrams.
+- HTML sanitization by default, with configurable trusted HTML rendering.
 
 ## Deployment
 
-The generated website requires no backend and can be deployed to any static web server. Generate a GitHub Pages deployment workflow *(pages.yml)* from the repository root:
+The generated website requires no backend and can be deployed to any static web server.
+
+For GitHub Pages, generate a deployment workflow:
 
 ```bash
 websitize init --gh-pages
 ```
 
-Select GitHub Actions as the deployment source in `Settings` → `Pages`, then commit and push the configuration and workflow. Generated HTML need not be committed.
+Select GitHub Actions under `Settings` → `Pages`, then commit and push the configuration and workflow.
 
 ## Advent
 
