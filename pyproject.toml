@@ -24,8 +24,12 @@ dependencies = [
 [project.scripts]
 websitize = "websitize.cli:app"
 
-[project.optional-dependencies]
-dev = ["pytest>=8", "pytest-cov", "ruff"]
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+]
 
 [build-system]
 requires = ["setuptools>=77"]
