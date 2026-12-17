@@ -70,6 +70,70 @@ def test_build(root: Path, theme: str) -> None:
     assert (site / ".nojekyll").exists()
     assert (site / "theme.css").exists()
 
+    assert home.select_one("footer:not([hidden]) .attribution")
+    assert guide.select_one("footer:not([hidden]) .attribution")
+    assert not home.select_one("footer > a")
+    assert not guide.select_one("footer > a")
+
+
+@pytest.mark.parametrize(("setting", "expected"), [
+    ("", True),
+    ("attribution: true\n", True),
+    ("attribution: false\n", False),
+])
+def test_attribution_config(
+    root: Path,
+    setting: str,
+    expected: bool,
+) -> None:
+    path = root / "websitize.yml"
+    path.write_text(setting)
+    assert cli.load_config(path).attribution is expected
+
+
+@pytest.mark.parametrize("repository", [
+    None, "https://example.org/team/project",
+])
+@pytest.mark.parametrize("enabled", [False, True])
+def test_attribution(
+    root: Path,
+    repository: str | None,
+    enabled: bool,
+) -> None:
+    config = Config(
+        project={"repository": repository},
+        attribution=enabled,
+    )
+    assert build(root, config) == []
+    site = root / config.output
+
+    for output in ("index.html", "docs/guide.html"):
+        page = BeautifulSoup(
+            (site / output).read_text(), "html.parser",
+        )
+        footer = page.select_one("footer")
+        assert footer.has_attr("hidden") == (
+            not repository and not enabled
+        )
+        source_link = footer.select_one(":scope > a")
+        assert bool(source_link) == bool(repository)
+        attribution = footer.select_one(".attribution")
+        assert bool(attribution) == enabled
+
+        if enabled:
+            assert " ".join(attribution.stripped_strings) == (
+                "Rendered via Websitize · Developed by "
+                "mirabelleding@MI77-LAB"
+            )
+            tool = attribution.select_one(".attribution-tool")
+            author = attribution.select_one(".attribution-author")
+            assert tool["href"] == (
+                "https://github.com/mirabelleding/Websitize"
+            )
+            assert author["href"] == (
+                "https://github.com/mirabelleding"
+            )
+
 
 def test_rebuild(root: Path) -> None:
     build(root)
@@ -360,11 +424,62 @@ def test_template_escaping(root: Path) -> None:
         "html.parser",
     )
     assert page.title.get_text() == "Guide & Details · <Project>"
-    assert page.select_one(".brand").get_text() == (
+    assert page.select_one(".brand").get_text(" ", strip=True) == (
         "<Namespace> / <Project>"
     )
     assert page.select_one("nav .outline a").get_text() == "A & B"
     assert page.select_one("article strong").get_text() == "Bold"
+
+
+@pytest.mark.parametrize("namespace", ["", "Lab"])
+@pytest.mark.parametrize("namespace_url", [
+    None, "https://example.org/team",
+])
+@pytest.mark.parametrize("repository", [
+    None, "https://example.org/team/project",
+])
+def test_brand_links(
+    root: Path,
+    namespace: str,
+    namespace_url: str | None,
+    repository: str | None,
+) -> None:
+    config = Config(project={
+        "title": "Project",
+        "namespace": namespace,
+        "namespace_url": namespace_url,
+        "repository": repository,
+    })
+    assert build(root, config) == []
+    site = root / config.output
+
+    for output, home in (
+        ("index.html", "index.html"),
+        ("docs/guide.html", "../index.html"),
+    ):
+        page = BeautifulSoup(
+            (site / output).read_text(), "html.parser",
+        )
+        brand = page.select_one(".brand")
+        title = brand.select_one("a.brand-project")
+        assert title.get_text() == "Project"
+        assert title["href"] == (repository or home)
+        label = brand.select_one(".brand-namespace")
+
+        if namespace:
+            assert label.get_text() == namespace
+            assert label.get("href") == namespace_url
+
+        else:
+            assert label is None
+
+
+@pytest.mark.parametrize("url", [
+    "javascript:alert(1)", "file:///tmp/profile", "../profile",
+])
+def test_invalid_namespace_url(url: str) -> None:
+    with pytest.raises(ValueError):
+        settings.Project(namespace_url=url)
 
 
 def test_missing_default_theme(

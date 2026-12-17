@@ -254,5 +254,6 @@ def test_icon_without_repository(tmp_path: Path) -> None:
         "html.parser",
     )
     assert page.select_one(".repo-link[hidden]")
-    assert page.select_one("footer[hidden]")
+    assert page.select_one("footer:not([hidden]) .attribution")
+    assert not page.select_one("footer > a")
     assert not page.select_one(".repo-link svg, .repo-link img")

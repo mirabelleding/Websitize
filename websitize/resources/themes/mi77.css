@@ -121,12 +121,16 @@ body {
   background: var(--panel);
 }
 
-.brand span {
+.brand-namespace {
   color: var(--brand-purple);
 }
 
+a.brand-namespace:hover {
+  text-decoration-color: var(--brand-purple);
+}
+
 @supports (background-clip: text) or (-webkit-background-clip: text) {
-  .brand span {
+  .brand-namespace {
     background: var(--signature);
     font-size: 1.2em;
     -webkit-background-clip: text;

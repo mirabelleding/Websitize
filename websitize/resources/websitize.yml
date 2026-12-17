@@ -12,6 +12,9 @@ project:
   # Optional namespace displayed before the project title (e.g. MI77-LAB).
   namespace: ""
 
+  # Optional HTTP(S) link for the namespace in the header.
+  namespace_url: null
+
   # auto uses the Git origin remote. Specify a repository URL
   # explicitly, or use null to omit repository and source links.
   repository: auto
@@ -58,3 +61,7 @@ output: build/website
 # To preview a theme, run `websitize build --theme <theme-name> serve --open-browser`.
 # All built-in themes support light and dark modes.
 theme: default
+
+# Display renderer attribution in the footer across all themes.
+# Set to false to disable.
+attribution: true

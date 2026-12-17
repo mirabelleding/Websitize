@@ -30,7 +30,17 @@
         <path class="menu-expand" d="M12.5 8.5 16 12 12.5 15.5" />
       </svg>
     </button>
-    <a class="brand" href="{{ home }}"><span>{{ namespace }}</span>{% if namespace %} / {% endif %}{{ project }}</a>
+    <div class="brand">
+      {% if namespace %}
+        {% if namespace_url %}
+        <a class="brand-namespace" href="{{ namespace_url }}">{{ namespace }}</a>
+        {% else %}
+        <span class="brand-namespace">{{ namespace }}</span>
+        {% endif %}
+        /
+      {% endif %}
+      <a class="brand-project" href="{{ repository or home }}">{{ project }}</a>
+    </div>
     <div class="tools">
       <button id="theme" class="icon-button" aria-label="Change colour theme" title="Change colour theme">◐</button>
       <a class="repo-link" href="{{ repository }}" {% if not repository %}hidden{% endif %}>
@@ -55,7 +65,19 @@
   </aside>
   <main id="main">
     <article>{{ content }}</article>
-    <footer {% if not source %}hidden{% endif %}><a href="{{ source }}">View Markdown source ↗</a></footer>
+    <footer {% if not source and not attribution %}hidden{% endif %}>
+      {% if source %}
+      <a href="{{ source }}">View Markdown source ↗</a>
+      {% endif %}
+      {% if attribution %}
+      <div class="attribution">
+        Rendered via <a class="attribution-tool"
+          href="https://github.com/mirabelleding/Websitize">Websitize</a>
+        · Developed by <a class="attribution-author"
+          href="https://github.com/mirabelleding">mirabelleding@MI77-LAB</a>
+      </div>
+      {% endif %}
+    </footer>
   </main>
 </body>
 

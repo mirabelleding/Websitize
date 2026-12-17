@@ -10,7 +10,10 @@
 
 Lightweight, configurable static website generator that transforms Markdown collections into structured, navigable websites.
 
-***Demo:** [Aptivi-Laboratoire documentation](https://mirabelleding.github.io/Aptivi-Laboratoire/)*
+***Documentation showcases:***
+- [Aptivi-Laboratoire](https://mirabelleding.github.io/Aptivi-Laboratoire/)
+- [Stochasticity-Engine](https://mirabelleding.github.io/Stochasticity-Engine/)
+- [AlchemyReflection](https://mirabelleding.github.io/AlchemyReflection/)
 
 ## Installation
 
@@ -71,7 +74,12 @@ websitize serve --config websitize.yml
 See the [example configuration](websitize/resources/websitize.yml)
 for reference.
 
+
 ### Repository integration
+
+The header links the project title to its repository, or to the homepage
+when no repository is configured. Set `project.namespace_url` to link the
+namespace to a profile, organisation or other website.
 
 Repository URL templates default to GitHub conventions and can be customized for alternative repository structures. Supported placeholders are `{repository}`, `{revision}` and `{path}`.
 

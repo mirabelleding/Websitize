@@ -20,7 +20,11 @@ from websitize.sidebar import index_page, navigation
 MARKER = ".websitize"
 
 
-def discover(root: Path, config: Config, output: Path) -> list[str]:
+def discover(
+    root: Path,
+    config: Config,
+    output: Path,
+) -> list[str]:
     entry = (
         root
         / config.source.entry
@@ -31,7 +35,9 @@ def discover(root: Path, config: Config, output: Path) -> list[str]:
         or not entry.is_file()
         or entry.suffix.lower() != ".md"
     ):
-        raise ValueError(f"Invalid entry document: {config.source.entry}")
+        raise ValueError(
+            f"Invalid entry document: {config.source.entry}"
+        )
 
     if entry.is_relative_to(output):
         raise ValueError("Entry document cannot be inside output")
@@ -118,7 +124,9 @@ def build(
     output = (root / config.output).resolve()
 
     if output == root or not output.is_relative_to(root):
-        raise ValueError("Output must be a dedicated directory within root")
+        raise ValueError(
+            "Output must be a dedicated directory within root"
+        )
 
     if output.exists() and (
         not output.is_dir()
@@ -130,7 +138,9 @@ def build(
             )
         )
     ):
-        raise ValueError(f"Refusing to replace unowned output: {output}")
+        raise ValueError(
+            f"Refusing to replace unowned output: {output}"
+        )
 
     sources = discover(
         root, config, output
@@ -152,7 +162,9 @@ def build(
     ]
 
     if len(destinations) != len(set(destinations)):
-        raise ValueError("Multiple documents resolve to the same page")
+        raise ValueError(
+            "Multiple documents resolve to the same page"
+        )
 
     resources = files("websitize").joinpath("resources")
 
@@ -198,7 +210,9 @@ def build(
                 title=page.title,
                 project=project.title or root.name,
                 namespace=project.namespace,
+                attribution=config.attribution,
                 repository=project.repository or "",
+                namespace_url=project.namespace_url,
                 repository_icon=(
                     relative_url(page.output, icon)
                     if icon not in (None, "github")

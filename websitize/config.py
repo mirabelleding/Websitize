@@ -2,7 +2,9 @@ from importlib.resources import files
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel, ConfigDict, Field, HttpUrl, field_validator,
+)
 
 from websitize.repository import (
     DIRECTORY_LINK,
@@ -50,6 +52,7 @@ class RepositoryLinks(Settings):
 class Project(Settings):
     title: str | None = None
     namespace: str = ""
+    namespace_url: HttpUrl | None = None
     repository: str | None = "auto"
     revision: str | None = None
     links: RepositoryLinks = Field(default_factory=RepositoryLinks)
@@ -82,7 +85,11 @@ class Config(Settings):
     project: Project = Field(default_factory=Project)
     source: Source = Field(default_factory=Source)
     output: str = "build/website"
-    theme: str = Field(default="default", validate_default=True)
+    theme: str = Field(
+        default="default",
+        validate_default=True,
+    )
+    attribution: bool = True
 
     @field_validator("theme")
     @classmethod

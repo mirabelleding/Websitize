@@ -82,8 +82,12 @@ button {
   font-weight: 600;
 }
 
-.brand span {
+.brand-namespace {
   color: var(--accent);
+}
+
+.brand-project {
+  color: inherit;
 }
 
 .tools {
@@ -507,6 +511,24 @@ footer {
   padding-top: 16px;
   border-top: 1px solid var(--line);
   font-size: 12px;
+}
+
+.attribution {
+  text-align: center;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+footer > a + .attribution {
+  margin-top: 8px;
+}
+
+.attribution-tool {
+  color: var(--accent-purple, light-dark(#69439b, #c3a5ff));
+}
+
+.attribution-author {
+  color: var(--accent-pink, light-dark(#a13c74, #ffb2da));
 }
 
 @media (max-width: 1024px) {
