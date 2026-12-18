@@ -128,6 +128,14 @@ def build(
             "Output must be a dedicated directory within root"
         )
 
+    if any(
+        part.casefold() == ".git"
+        for part in output.parts
+    ):
+        raise ValueError(
+            "One might reconsider that destination.☕️"
+        )
+
     if output.exists() and (
         not output.is_dir()
         or (
@@ -184,7 +192,9 @@ def build(
         exist_ok=True,
     )
 
-    with tempfile.TemporaryDirectory(dir=output.parent) as temporary:
+    with tempfile.TemporaryDirectory(
+        dir=output.parent
+    ) as temporary:
         staging = Path(temporary) / "site"
         staging.mkdir()
 
@@ -295,7 +305,9 @@ def build(
         (
             (staging / "search.json")
             .write_text(
-                json.dumps(index, ensure_ascii=False),
+                json.dumps(
+                    index, ensure_ascii=False,
+                ),
                 encoding="utf-8",
             )
         )

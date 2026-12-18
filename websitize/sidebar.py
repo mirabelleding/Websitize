@@ -20,7 +20,11 @@ def outline(headings: list[Heading]) -> list[Heading]:
         while stack and stack[-1].level >= node.level:
             stack.pop()
 
-        (stack[-1].children if stack else roots).append(node)
+        (
+            stack[-1].children
+            if stack else roots
+        ).append(node)
+
         stack.append(node)
 
     return roots

@@ -16,7 +16,10 @@ def repository(
     return tmp_path
 
 
-@pytest.mark.parametrize("path", ["websitize.yml", "website/my config.yaml"])
+@pytest.mark.parametrize(
+    "path",
+    ["websitize.yml", "website/my config.yaml"]
+)
 def test_init_pages(repository: Path, path: str) -> None:
     args = ["init", "--gh-pages"]
 
@@ -30,12 +33,14 @@ def test_init_pages(repository: Path, path: str) -> None:
 
     workflow = repository / ".github/workflows/pages.yml"
     data = yaml.safe_load(workflow.read_text())
+
     steps = data["jobs"]["deploy"]["steps"]
     build = next(
         s
         for s in steps
         if s.get("name") == "Generate website"
     )
+
     upload = next(
         s
         for s in steps
@@ -45,6 +50,7 @@ def test_init_pages(repository: Path, path: str) -> None:
     assert build["env"]["WEBSITIZE_CONFIG"] == path
     assert '--config "$WEBSITIZE_CONFIG"' in build["run"]
     assert f'--output {upload["with"]["path"]}' in build["run"]
+
     assert (
         "${{ steps.deployment.outputs.page_url }}"
         in workflow.read_text()
@@ -56,6 +62,7 @@ def test_init_pages_existing_config(repository: Path) -> None:
     path.write_text(
         "theme: default\noutput: custom\n"
     )
+
     original = path.read_bytes()
     result = CliRunner().invoke(
         app,
@@ -69,7 +76,9 @@ def test_init_pages_existing_config(repository: Path) -> None:
     ).is_file()
 
 
-def test_init_pages_existing_workflow(repository: Path) -> None:
+def test_init_pages_existing_workflow(
+    repository: Path
+) -> None:
     workflow = repository / ".github/workflows/pages.yml"
     workflow.parent.mkdir(parents=True)
     workflow.write_text("existing\n")
@@ -78,6 +87,7 @@ def test_init_pages_existing_workflow(repository: Path) -> None:
         app,
         ["init", "--gh-pages"],
         )
+
     assert result.exit_code == 1
     assert workflow.read_text() == "existing\n"
     assert not (
@@ -85,18 +95,24 @@ def test_init_pages_existing_workflow(repository: Path) -> None:
     ).exists()
 
 
-def test_init_pages_external_config(repository: Path) -> None:
+def test_init_pages_external_config(
+    repository: Path
+) -> None:
     result = CliRunner().invoke(
         app,
         ["init", "--gh-pages", "../config.yml"],
     )
+
     assert result.exit_code == 1
     assert not (repository / ".github").exists()
 
 
-def test_init_without_pages(repository: Path) -> None:
+def test_init_without_pages(
+    repository: Path
+) -> None:
     runner = CliRunner()
     result = runner.invoke(app, ["init"])
+
     assert result.exit_code == 0, result.output
 
     assert not (repository / ".github").exists()

@@ -1,13 +1,15 @@
 [project]
 name = "websitize"
-version = "0.1.0"
-description = "Lightweight, configurable static website generator for Markdown collections."
+version = "0.2.0"
+description = "Transforms Markdown collections into structured, navigable websites."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 
-authors = [{name = "MI77-LAB"}]
+authors = [
+    {name = "MI77-LAB"}
+]
 
 dependencies = [
     "mistune>=3.2,<4",

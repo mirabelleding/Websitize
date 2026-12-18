@@ -102,17 +102,26 @@ def test_resolve_origin(
     git = MagicMock(side_effect=[
         "https://user:secret@code.example.org/group/project.git", "abc123",
     ])
-    monkeypatch.setattr(settings, "git", git)
+    monkeypatch.setattr(
+        settings,
+        "git",
+        git,
+    )
     project = Project(
         namespace="Lab", repository_icon=None,
-        links={"file": "{repository}/source/{revision}/{path}"},
+        links={
+            "file": "{repository}/source/{revision}/{path}"
+        },
     )
     resolved = settings.resolve_project(tmp_path, project)
+
     assert resolved.repository == "https://code.example.org/group/project"
     assert resolved.revision == "abc123"
     assert resolved.title == "project"
+
     assert resolved.namespace == "Lab"
     assert resolved.repository_icon is None
+
     assert resolved.links == project.links
     assert project.repository == "auto"
     assert project.revision is None
@@ -124,9 +133,15 @@ def test_unavailable_origin(
     monkeypatch: pytest.MonkeyPatch,
     remote: str | None,
 ) -> None:
-    git = MagicMock(side_effect=[remote, None])
-    monkeypatch.setattr(settings, "git", git)
+    git = MagicMock(
+        side_effect=[remote, None]
+    )
+    monkeypatch.setattr(
+        settings,
+        "git", git,
+    )
     resolved = settings.resolve_project(tmp_path, Project())
+
     assert resolved.repository is None
     assert resolved.title == tmp_path.name
     assert resolved.revision == "HEAD"
@@ -137,46 +152,74 @@ def test_git_unavailable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     run = MagicMock(side_effect=FileNotFoundError)
-    monkeypatch.setattr(repository.subprocess, "run", run)
-    assert repository.git(tmp_path, "rev-parse", "HEAD") is None
+
+    monkeypatch.setattr(
+        repository.subprocess,
+        "run", run,
+    )
+    assert repository.git(
+        tmp_path,
+        "rev-parse", "HEAD"
+    ) is None
 
 
 def test_repository_link_templates(tmp_path: Path) -> None:
     (tmp_path / "docs").mkdir()
     (tmp_path / "assets").mkdir()
+
     (tmp_path / "assets/data file.txt").write_text("data")
     (tmp_path / "docs/guide.md").write_text("# Guide\n\n## Details\n")
+
     (tmp_path / "README.md").write_text(
         "# Project\n\n"
         "[Guide](docs/guide.md#details)\n\n"
         "[Data](assets/data%20file.txt?raw=1#line)\n\n"
         "[Directory](assets/)\n",
     )
+
     base = "https://code.example.org/group/project"
-    config = Config(project={
-        "repository": base,
-        "revision": "feature/docs",
-        "links": {
-            "file": "{repository}?file={path}&ref={revision}",
-            "directory": "{repository}/browse/{revision}/{path}",
-        },
-        "repository_icon": None,
-    })
-    assert build(tmp_path, config) == []
-    site = tmp_path / config.output
-    home = BeautifulSoup((site / "index.html").read_text(), "html.parser")
-    guide = BeautifulSoup(
-        (site / "docs/guide.html").read_text(), "html.parser",
+    config = Config(
+        project={
+            "repository": base,
+            "revision": "feature/docs",
+            "links": {
+                "file": "{repository}?file={path}&ref={revision}",
+                "directory": "{repository}/browse/{revision}/{path}",
+            },
+            "repository_icon": None,
+        }
     )
+    assert build(tmp_path, config) == []
+
+    site = tmp_path / config.output
+    home = BeautifulSoup(
+        (site / "index.html")
+        .read_text(),
+        "html.parser",
+    )
+    guide = BeautifulSoup(
+        (site / "docs/guide.html")
+        .read_text(),
+        "html.parser",
+    )
+
     assert home.select_one(".repo-link")["href"] == base
-    assert not home.select_one(".repo-link svg, .repo-link img")
+    assert not home.select_one(
+        ".repo-link svg, .repo-link img"
+    )
+
     assert home.select_one("footer a")["href"] == (
         f"{base}?file=README.md&ref=feature%2Fdocs"
     )
     assert guide.select_one("footer a")["href"] == (
         f"{base}?file=docs/guide.md&ref=feature%2Fdocs"
     )
-    links = {a.get_text(): a["href"] for a in home.select("article a[href]")}
+
+    links = {
+        a.get_text(): a["href"]
+        for a in home.select("article a[href]")
+    }
+
     assert links["Guide"] == "docs/guide.html#details"
     assert links["Data"] == (
         f"{base}?file=assets/data%20file.txt&ref=feature%2Fdocs&raw=1#line"
@@ -186,54 +229,86 @@ def test_repository_link_templates(tmp_path: Path) -> None:
 
 def test_custom_repository_icon(tmp_path: Path) -> None:
     (tmp_path / "docs").mkdir()
+
     (tmp_path / "README.md").write_text("# Project\n")
     (tmp_path / "docs/guide.md").write_text("# Guide\n")
+
     logo = tmp_path / "logo mark.svg"
     logo.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
-    config = Config(project={
-        "repository": "https://code.example.org/team/project",
-        "repository_icon": logo.name,
-    })
+
+    config = Config(
+        project={
+            "repository": "https://code.example.org/team/project",
+            "repository_icon": logo.name,
+        }
+    )
     assert build(tmp_path, config) == []
+
     site = tmp_path / config.output
-    assert (site / "_assets" / logo.name).read_bytes() == logo.read_bytes()
+    assert (
+        site / "_assets" / logo.name
+    ).read_bytes() == logo.read_bytes()
 
     for output, expected in [
         ("index.html", "_assets/logo%20mark.svg"),
         ("docs/guide.html", "../_assets/logo%20mark.svg"),
     ]:
-        page = BeautifulSoup((site / output).read_text(), "html.parser")
+        page = BeautifulSoup(
+            (site / output)
+            .read_text(),
+            "html.parser",
+        )
+
         assert page.select_one(".repo-link img")["src"] == expected
+
         assert not page.select_one(".repo-link svg")
 
     config.project.repository_icon = "github"
     assert build(tmp_path, config) == []
-    home = BeautifulSoup((site / "index.html").read_text(), "html.parser")
+
+    home = BeautifulSoup(
+        (site / "index.html")
+        .read_text(),
+        "html.parser",
+    )
+
     assert home.select_one(".repo-link svg")
     assert not home.select_one(".repo-link img")
     assert not (site / "_assets" / logo.name).exists()
 
 
 @pytest.mark.parametrize("icon", [
-    "../outside.svg", "missing.svg", "README.md", ".git/logo.svg",
-    "build/website/logo.svg", "external.svg", "/tmp/logo.svg",
+    "../outside.svg", "missing.svg",
+    "README.md", ".git/logo.svg",
+    "build/website/logo.svg",
+    "external.svg", "/tmp/logo.svg",
 ])
-def test_invalid_repository_icon(tmp_path: Path, icon: str) -> None:
+def test_invalid_repository_icon(
+    tmp_path: Path,
+    icon: str,
+) -> None:
     root = tmp_path / "project"
     root.mkdir()
+
     (root / "README.md").write_text("# Project\n")
     (root / ".git").mkdir()
     (root / ".git/logo.svg").touch()
+
     outside = tmp_path / "outside.svg"
     outside.touch()
+
     (root / "external.svg").symlink_to(outside)
-    config = Config(project={
-        "repository": "https://code.example.org/team/project",
-    })
+    config = Config(
+        project={
+            "repository": "https://code.example.org/team/project",
+        }
+    )
     assert build(root, config) == []
+
     site = root / config.output
     page = site / "index.html"
     original = page.read_bytes()
+
     (site / "logo.svg").touch()
     config.project.repository_icon = icon
 
@@ -243,17 +318,24 @@ def test_invalid_repository_icon(tmp_path: Path, icon: str) -> None:
     assert page.read_bytes() == original
 
 
-def test_icon_without_repository(tmp_path: Path) -> None:
+def test_icon_without_repository(
+    tmp_path: Path,
+) -> None:
     (tmp_path / "README.md").write_text("# Project\n")
-    config = Config(project={
-        "repository": None, "repository_icon": "missing.svg",
-    })
+
+    config = Config(
+        project={
+            "repository": None, "repository_icon": "missing.svg",
+        }
+    )
     assert build(tmp_path, config) == []
+
     page = BeautifulSoup(
         (tmp_path / config.output / "index.html").read_text(),
         "html.parser",
     )
     assert page.select_one(".repo-link[hidden]")
     assert page.select_one("footer:not([hidden]) .attribution")
+
     assert not page.select_one("footer > a")
     assert not page.select_one(".repo-link svg, .repo-link img")

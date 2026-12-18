@@ -1,5 +1,7 @@
 # Websitize
 
+[![PyPI](https://img.shields.io/pypi/v/websitize?style=flat-square&label=PyPI)](https://pypi.org/project/websitize/)
+&nbsp;
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue?style=flat-square)](pyproject.toml)
 &nbsp;
 [![License](https://img.shields.io/github/license/mirabelleding/Websitize?style=flat-square&label=License)](LICENSE)
@@ -10,7 +12,7 @@
 
 Lightweight, configurable static website generator that transforms Markdown collections into structured, navigable websites.
 
-***Documentation showcases:***
+***Documentation-Web showcases:***
 - [Aptivi-Laboratoire](https://mirabelleding.github.io/Aptivi-Laboratoire/)
 - [Stochasticity-Engine](https://mirabelleding.github.io/Stochasticity-Engine/)
 - [AlchemyReflection](https://mirabelleding.github.io/AlchemyReflection/)
@@ -18,13 +20,19 @@ Lightweight, configurable static website generator that transforms Markdown coll
 ## Installation
 
 ```bash
-pip install git+https://github.com/mirabelleding/Websitize.git
+pip install websitize
 ```
 
 Alternatively, install as an isolated CLI tool:
 
 ```bash
-uv tool install git+https://github.com/mirabelleding/Websitize.git
+uv tool install websitize
+```
+
+To install the latest development version directly from GitHub:
+
+```bash
+pip install git+https://github.com/mirabelleding/Websitize.git
 ```
 
 ## CLI Reference

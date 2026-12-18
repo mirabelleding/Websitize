@@ -9,12 +9,18 @@ from websitize.config import Config
 
 def test_section_search_index(tmp_path: Path) -> None:
     (tmp_path / "docs").mkdir()
-    (tmp_path / "README.md").write_text(
+    (
+        tmp_path / "README.md"
+    ).write_text(
         "# Project\n\nWelcome to the project.\n",
         encoding="utf-8",
     )
+
     source = "docs/a guide.md"
-    (tmp_path / source).write_text(
+
+    (
+        tmp_path / source
+    ).write_text(
         "Introductory text.\n\n"
         "# Guide\n\nOverview text.\n\n"
         "## Excitation\n\nHistorical **intensity**.\n\n"
@@ -65,7 +71,8 @@ def test_section_search_index(tmp_path: Path) -> None:
         ],
     }
     page = BeautifulSoup(
-        (site / "docs/a guide.html").read_text(),
+        (site / "docs/a guide.html")
+        .read_text(),
         "html.parser",
     )
     assert page.select_one("#search")["placeholder"] == "Search"
@@ -74,7 +81,9 @@ def test_section_search_index(tmp_path: Path) -> None:
 
 
 def test_search_without_headings(tmp_path: Path) -> None:
-    (tmp_path / "README.md").write_text(
+    (
+        tmp_path / "README.md"
+    ).write_text(
         "A searchable paragraph.\n",
         encoding="utf-8",
     )
@@ -88,7 +97,8 @@ def test_search_without_headings(tmp_path: Path) -> None:
 
     assert index[0]["sections"] == [
         {
-            "heading": "README", "url": "index.html",
+            "heading": "README",
+            "url": "index.html",
             "text": "A searchable paragraph.",
         }
     ]
