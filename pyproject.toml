@@ -23,6 +23,11 @@ dependencies = [
     "click<8.5",
 ]
 
+[project.urls]
+Homepage = "https://github.com/mirabelleding/Websitize"
+Repository = "https://github.com/mirabelleding/Websitize"
+Issues = "https://github.com/mirabelleding/Websitize/issues"
+
 [project.scripts]
 websitize = "websitize.cli:app"
 
