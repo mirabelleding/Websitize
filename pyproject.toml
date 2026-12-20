@@ -1,5 +1,5 @@
 [project]
-name = "websitize"
+name = "Websitize"
 version = "0.2.0"
 description = "Transforms Markdown collections into structured, navigable websites."
 readme = "README.md"
