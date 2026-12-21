@@ -72,12 +72,17 @@ class Project(Settings):
         return value
 
 
+class DocumentGroup(Settings):
+    group: str = Field(min_length=1)
+    documents: list[str] = Field(min_length=1)
+
+
 class Source(Settings):
     entry: str = "README.md"
     include: list[str] = Field(
         default_factory=lambda: ["docs/**/*.md"],
     )
-    order: list[str] = Field(default_factory=list)
+    order: list[str | DocumentGroup] = Field(default_factory=list)
     trusted_html: bool = False
 
 

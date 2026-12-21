@@ -44,7 +44,13 @@ source:
     - docs/**/*.md
 
   # Optional navigation order. The entry document always appears first.
-  # List discovered document paths, e.g. docs/architecture.md.
+  # List discovered document paths or collapsible groups, for example:
+  #   - docs/architecture.md
+  #   - group: Development
+  #     documents:
+  #       - docs/CONTRIBUTING.md
+  #       - docs/CHANGELOG.md
+  # Undiscovered paths are ignored; the first occurrence of a document wins.
   # Remaining documents are appended alphabetically.
   order: []
 

@@ -662,6 +662,12 @@ nav .document-row.selected {
   font-weight: 600;
 }
 
+nav .document-group {
+  margin: 2px 0 4px 13px;
+  padding-left: 6px;
+  border-left: 1px solid var(--outline-line, var(--line));
+}
+
 .document-icon {
   flex: 0 0 12px;
   text-align: center;

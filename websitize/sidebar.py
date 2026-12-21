@@ -1,8 +1,10 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import quote
 
 from bs4 import NavigableString, Tag
 
+from websitize.config import DocumentGroup
 from websitize.page import Heading, Page, relative_url
 
 
@@ -38,12 +40,23 @@ class NavigationItem:
     headings: list[Heading]
 
 
+@dataclass
+class NavigationGroup:
+    label: str
+    documents: list[NavigationItem]
+
+    @property
+    def active(self) -> bool:
+        return any(item.active for item in self.documents)
+
+
 def navigation(
     current: Page,
     pages: dict[str, Page],
     entry: str,
-) -> list[NavigationItem]:
-    items = []
+    order: Sequence[str | DocumentGroup] = (),
+) -> list[NavigationItem | NavigationGroup]:
+    items: dict[str, NavigationItem] = {}
 
     for page in pages.values():
         active = current.source == page.source
@@ -62,14 +75,37 @@ def navigation(
         if headings and headings[0].level == 1:
             headings = headings[1:]
 
-        items.append(NavigationItem(
+        items[page.source] = NavigationItem(
             active=active,
             href=href,
             label=label,
             headings=outline(headings),
-        ))
+        )
 
-    return items
+    ordered: list[NavigationItem | NavigationGroup] = [
+        items.pop(entry),
+    ]
+
+    for item in order:
+        if isinstance(item, str):
+            if item in items:
+                ordered.append(items.pop(item))
+
+        else:
+            documents = [
+                items.pop(source)
+                for source in item.documents
+                if source in items
+            ]
+
+            if documents:
+                ordered.append(
+                    NavigationGroup(item.group, documents)
+                )
+
+    ordered.extend(items.values())
+
+    return ordered
 
 
 def index_page(page: Page) -> dict:

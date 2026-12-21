@@ -55,10 +55,16 @@ def discover(
     sources.discard(home)
     ordered = [home]
 
-    for source in config.source.order:
-        if source in sources:
-            ordered.append(source)
-            sources.remove(source)
+    for item in config.source.order:
+        documents = (
+            [item] if isinstance(item, str)
+            else item.documents
+        )
+
+        for source in documents:
+            if source in sources:
+                ordered.append(source)
+                sources.remove(source)
 
     return (
         ordered
@@ -254,7 +260,8 @@ def build(
                     page.output, "search.json"
                 ),
                 navigation=navigation(
-                    page, pages, entry
+                    page, pages, entry,
+                    config.source.order,
                 ),
                 content=Markup(
                     str(page.body)

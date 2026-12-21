@@ -82,6 +82,28 @@ websitize serve --config websitize.yml
 See the [example configuration](websitize/resources/websitize.yml)
 for reference.
 
+### Document groups
+
+Use `source.order` to place related documents under an expandable sidebar
+group without changing their source paths or generated URLs:
+
+```yaml
+source:
+  order:
+    - docs/Architecture.md
+    - group: Development
+      documents:
+        - docs/CONTRIBUTING.md
+        - docs/CHANGELOG.md
+```
+
+Only discovered documents appear in groups. The first occurrence of a
+document determines its position, groups with no discovered documents
+are omitted, and unlisted documents are appended alphabetically.
+The entry document remains first.
+Groups are collapsed by default and expand automatically when one of their
+documents is active.
+
 
 ### Repository integration
 

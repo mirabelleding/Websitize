@@ -16,24 +16,44 @@
   %}</span><span>{{ item.label }}</span>
 {% endmacro %}
 
+{% macro document(item) %}
+<li>
+  {% if item.active and item.headings %}
+  <button type="button" class="document-row selected outline-toggle" aria-expanded="true" aria-current="page"
+    aria-controls="active-outline">
+    {{ document_label(item) }}
+  </button>
+  <div id="active-outline">{{ outline(item.headings) }}</div>
+  {% elif item.active %}
+  <span class="document-row selected" aria-current="page">
+    {{ document_label(item) }}
+  </span>
+  {% else %}
+  <a class="document-row" href="{{ item.href }}">
+    {{ document_label(item) }}
+  </a>
+  {% endif %}
+</li>
+{% endmacro %}
+
 <ul class="documents">
   {% for item in navigation %}
+  {% if item.documents is defined %}
   <li>
-    {% if item.active and item.headings %}
-    <button type="button" class="document-row selected outline-toggle" aria-expanded="true" aria-current="page"
-      aria-controls="active-outline">
-      {{ document_label(item) }}
+    <button type="button" class="document-row group-toggle"
+      aria-expanded="{{ 'true' if item.active else 'false' }}"
+      aria-controls="document-group-{{ loop.index }}">
+      <span class="document-icon" aria-hidden="true">{{ "▾" if item.active else "▸" }}</span>
+      <span>{{ item.label }}</span>
     </button>
-    <div id="active-outline">{{ outline(item.headings) }}</div>
-    {% elif item.active %}
-    <span class="document-row selected" aria-current="page">
-      {{ document_label(item) }}
-    </span>
-    {% else %}
-    <a class="document-row" href="{{ item.href }}">
-      {{ document_label(item) }}
-    </a>
-    {% endif %}
+    <ul class="document-group" id="document-group-{{ loop.index }}"{% if not item.active %} hidden{% endif %}>
+      {% for child in item.documents %}
+      {{ document(child) }}
+      {% endfor %}
+    </ul>
   </li>
+  {% else %}
+  {{ document(item) }}
+  {% endif %}
   {% endfor %}
 </ul>
