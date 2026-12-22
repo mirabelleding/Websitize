@@ -5,6 +5,30 @@ const menu = document.querySelector('#menu');
 const sidebar = document.querySelector('#sidebar');
 let mermaid;
 
+if (window.self !== window.top) {
+    const siteRoot = new URL(
+        './',
+        new URL(
+            sidebar.querySelector('#search').dataset.index,
+            location.href,
+        ),
+    );
+
+    document.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+
+        const target = new URL(link.href);
+
+        if (
+            target.origin !== siteRoot.origin
+            || !target.pathname.startsWith(siteRoot.pathname)
+        ) {
+            event.preventDefault();
+        }
+    }, true);
+}
+
 const sunIcon = `
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path d="M12 3.25v2.1M12 18.65v2.1M5.81 5.81l1.49 1.49M16.7 16.7l1.49 1.49M3.25 12h2.1M18.65 12h2.1M5.81 18.19l1.49-1.49M16.7 7.3l1.49-1.49M12 8.1a3.9 3.9 0 1 0 0 7.8a3.9 3.9 0 0 0 0-7.8Z"
