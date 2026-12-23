@@ -13,6 +13,23 @@ if (window.self !== window.top) {
             location.href,
         ),
     );
+    let previewZoom = 1;
+
+    window.addEventListener('wheel', event => {
+        if (!event.ctrlKey || !event.cancelable) return;
+
+        event.preventDefault();
+
+        previewZoom = Math.min(
+            2,
+            Math.max(
+                1,
+                previewZoom * Math.exp(-event.deltaY * .01),
+            ),
+        );
+
+        root.style.zoom = String(previewZoom);
+    }, { passive: false });
 
     document.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
