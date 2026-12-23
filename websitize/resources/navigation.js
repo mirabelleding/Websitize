@@ -25,6 +25,33 @@ if (window.self !== window.top) {
             || !target.pathname.startsWith(siteRoot.pathname)
         ) {
             event.preventDefault();
+            return;
+        }
+
+        if (
+            target.pathname === location.pathname
+            && target.search === location.search
+            && target.hash
+        ) {
+            const heading = document.getElementById(
+                decodeURIComponent(target.hash.slice(1)),
+            );
+
+            if (!heading) return;
+
+            event.preventDefault();
+
+            const offset = parseFloat(
+                getComputedStyle(root).scrollPaddingTop,
+            ) || 0;
+
+            history.replaceState(history.state, '', target.href);
+
+            window.scrollTo({
+                top: window.scrollY
+                    + heading.getBoundingClientRect().top
+                    - offset,
+            });
         }
     }, true);
 }
