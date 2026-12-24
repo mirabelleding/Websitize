@@ -599,3 +599,31 @@ def test_brand_links(
 def test_invalid_namespace_url(url: str) -> None:
     with pytest.raises(ValueError):
         settings.Project(namespace_url=url)
+
+@pytest.mark.parametrize("restrict_navigation", [False, True])
+@pytest.mark.parametrize("zoom", [False, True])
+def test_embedding(
+    root: Path,
+    restrict_navigation: bool,
+    zoom: bool,
+) -> None:
+    config = Config(
+        embedding={
+            "restrict_navigation": restrict_navigation,
+            "zoom": zoom,
+        },
+    )
+    build(root, config)
+
+    for output in ("index.html", "docs/guide.html"):
+        page = BeautifulSoup(
+            (root / config.output / output).read_text(),
+            "html.parser",
+        )
+
+        assert page.html["data-embedding-navigation"] == (
+            str(restrict_navigation).lower()
+        )
+        assert page.html["data-embedding-zoom"] == (
+            str(zoom).lower()
+        )

@@ -3,6 +3,8 @@ const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 const themeButton = document.querySelector('#theme');
 const menu = document.querySelector('#menu');
 const sidebar = document.querySelector('#sidebar');
+const restrictNavigation = root.dataset.embeddingNavigation === 'true';
+const enableZoom = root.dataset.embeddingZoom === 'true';
 let mermaid;
 
 if (window.self !== window.top) {
@@ -13,23 +15,26 @@ if (window.self !== window.top) {
             location.href,
         ),
     );
-    let previewZoom = 1;
 
-    window.addEventListener('wheel', event => {
-        if (!event.ctrlKey || !event.cancelable) return;
+    if (enableZoom) {
+        let previewZoom = 1;
 
-        event.preventDefault();
+        window.addEventListener('wheel', event => {
+            if (!event.ctrlKey || !event.cancelable) return;
 
-        previewZoom = Math.min(
-            2,
-            Math.max(
-                1,
-                previewZoom * Math.exp(-event.deltaY * .01),
-            ),
-        );
+            event.preventDefault();
 
-        root.style.zoom = String(previewZoom);
-    }, { passive: false });
+            previewZoom = Math.min(
+                2,
+                Math.max(
+                    1,
+                    previewZoom * Math.exp(-event.deltaY * .01),
+                ),
+            );
+
+            root.style.zoom = String(previewZoom);
+        }, { passive: false });
+    }
 
     document.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
@@ -38,8 +43,11 @@ if (window.self !== window.top) {
         const target = new URL(link.href);
 
         if (
-            target.origin !== siteRoot.origin
-            || !target.pathname.startsWith(siteRoot.pathname)
+            restrictNavigation
+            && (
+                target.origin !== siteRoot.origin
+                || !target.pathname.startsWith(siteRoot.pathname)
+            )
         ) {
             event.preventDefault();
             return;

@@ -3,7 +3,11 @@ from pathlib import Path
 
 import yaml
 from pydantic import (
-    BaseModel, ConfigDict, Field, HttpUrl, field_validator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    field_validator,
 )
 
 from websitize.repository import (
@@ -86,6 +90,11 @@ class Source(Settings):
     trusted_html: bool = False
 
 
+class Embedding(Settings):
+    restrict_navigation: bool = False
+    zoom: bool = False
+
+
 class Config(Settings):
     project: Project = Field(default_factory=Project)
     source: Source = Field(default_factory=Source)
@@ -95,6 +104,7 @@ class Config(Settings):
         validate_default=True,
     )
     attribution: bool = True
+    embedding: Embedding = Field(default_factory=Embedding)
 
     @field_validator("theme")
     @classmethod

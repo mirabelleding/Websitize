@@ -227,6 +227,7 @@ def build(
                 project=project.title or root.name,
                 namespace=project.namespace,
                 attribution=config.attribution,
+                embedding=config.embedding,
                 repository=project.repository or "",
                 namespace_url=project.namespace_url,
                 repository_icon=(
